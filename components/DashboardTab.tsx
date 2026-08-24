@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DashboardContext } from '../DashboardContext';
 import { supabase } from '../supabaseClient';
 import {
+  LayoutDashboard,
   TrendingUp,
   ArrowUpRight,
   Calendar,
@@ -1035,7 +1036,10 @@ const DashboardTab: React.FC = () => {
       {/* CABEÇALHO DO DASHBOARD — Luxury Pastel Style */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#18181B]">
+          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#18181B] flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+              <LayoutDashboard size={16} />
+            </div>
             Visão Geral & Indicadores
           </h1>
           <p className="text-xs lg:text-sm font-medium text-[#6B6D76] mt-0.5">

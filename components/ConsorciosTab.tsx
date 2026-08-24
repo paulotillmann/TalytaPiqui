@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient';
 import { DashboardContext } from '../DashboardContext';
 import {
+  DollarSign,
   FolderHeart,
   Briefcase,
   Calendar,
@@ -913,7 +914,10 @@ const ConsorciosTab: React.FC = () => {
       {/* Cabeçalho com Filtro de Mês/Ano — Luxury Pastel */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-left w-full">
         <div className="space-y-0.5">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B] flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+              <DollarSign size={16} />
+            </div>
             Consórcios
           </h1>
           <p className="text-xs sm:text-sm text-[#6B6D76]">

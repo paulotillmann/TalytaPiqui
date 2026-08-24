@@ -17,12 +17,14 @@ import {
   Pencil,
   Trash2,
   Calendar,
-  CheckCircle2
+  CheckCircle2,
+  Percent
 } from 'lucide-react';
 
 interface Historico {
   id: string;
   descricao: string;
+  percentual_comissao: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -42,6 +44,7 @@ const HistoricosTab: React.FC = () => {
   const [showForm, setShowForm] = useState<boolean>(false);
   const [selectedHistoricoId, setSelectedHistoricoId] = useState<string | null>(null);
   const [descricao, setDescricao] = useState<string>('');
+  const [percentualComissao, setPercentualComissao] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   // Estados de Busca e Listagem
@@ -99,6 +102,7 @@ const HistoricosTab: React.FC = () => {
   const resetForm = () => {
     setSelectedHistoricoId(null);
     setDescricao('');
+    setPercentualComissao('');
     setShowForm(false);
     setErrorMsg(null);
   };
@@ -107,6 +111,7 @@ const HistoricosTab: React.FC = () => {
   const handleEditClick = (h: Historico) => {
     setSelectedHistoricoId(h.id);
     setDescricao(h.descricao || '');
+    setPercentualComissao(h.percentual_comissao != null ? String(h.percentual_comissao) : '');
     setShowForm(true);
     setErrorMsg(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -123,8 +128,9 @@ const HistoricosTab: React.FC = () => {
     setSubmitting(true);
     setErrorMsg(null);
 
-    const payload = {
+    const payload: any = {
       descricao: descricao.trim(),
+      percentual_comissao: percentualComissao.trim() !== '' ? parseFloat(percentualComissao) : 0,
       updated_at: new Date().toISOString()
     };
 
@@ -148,7 +154,8 @@ const HistoricosTab: React.FC = () => {
         const { error } = await supabase
           .from('historico')
           .insert([{
-            descricao: payload.descricao
+            descricao: payload.descricao,
+            percentual_comissao: payload.percentual_comissao
           }]);
 
         if (error) {
@@ -252,8 +259,9 @@ const HistoricosTab: React.FC = () => {
 
     return historicos.filter((h) => {
       const desc = h.descricao?.toLowerCase() || '';
-      const matchGlobal = !sTermGlobal || desc.includes(sTermGlobal);
-      const matchLocal = !sTermLocal || desc.includes(sTermLocal);
+      const comissaoStr = h.percentual_comissao != null ? String(h.percentual_comissao) : '';
+      const matchGlobal = !sTermGlobal || desc.includes(sTermGlobal) || comissaoStr.includes(sTermGlobal);
+      const matchLocal = !sTermLocal || desc.includes(sTermLocal) || comissaoStr.includes(sTermLocal);
 
       return matchGlobal && matchLocal;
     });
@@ -379,7 +387,7 @@ const HistoricosTab: React.FC = () => {
       <div className="flex justify-between items-center text-left">
         <div className="space-y-0.5">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B] flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
               <History size={16} />
             </div>
             Históricos
@@ -430,18 +438,40 @@ const HistoricosTab: React.FC = () => {
             </div>
 
             <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                  Descrição (Única) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ex: Venda de Joias, Pagamento de Consórcio, Acessórios..."
-                  value={descricao}
-                  onChange={(e) => setDescricao(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_180px] gap-4">
+                <div className="space-y-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                    Descrição (Única) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Venda de Joias, Pagamento de Consórcio, Acessórios..."
+                    value={descricao}
+                    onChange={(e) => setDescricao(e.target.value)}
+                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                    % Comissão
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      placeholder="0,00"
+                      value={percentualComissao}
+                      onChange={(e) => setPercentualComissao(e.target.value)}
+                      className={`w-full p-2.5 pr-9 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                    />
+                    <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 pointer-events-none">
+                      <Percent size={14} />
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -455,7 +485,7 @@ const HistoricosTab: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-[#18181B] hover:bg-[#27272A] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submitting ? 'Salvando...' : 'Salvar'}
                 </button>
@@ -503,6 +533,7 @@ const HistoricosTab: React.FC = () => {
             <thead>
               <tr className={`border-b ${A.border} ${A.tableHeader}`}>
                 {renderSortableHeader('descricao', 'Descrição')}
+                {renderSortableHeader('percentual_comissao', '% Comissão')}
                 {renderSortableHeader('created_at', 'Data de Criação')}
                 {renderSortableHeader('updated_at', 'Última Atualização')}
                 <th className="p-4 font-semibold uppercase tracking-wider text-xs text-center w-24">Ações</th>
@@ -511,7 +542,7 @@ const HistoricosTab: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={4} className="p-12 text-center text-slate-500">
+                  <td colSpan={5} className="p-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-3">
                       <div className="w-8 h-8 border-4 border-brand-purple border-t-transparent rounded-full animate-spin" />
                       <span className="font-semibold text-sm">Carregando históricos...</span>
@@ -520,7 +551,7 @@ const HistoricosTab: React.FC = () => {
                 </tr>
               ) : paginatedHistoricos.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-12 text-center text-slate-500">
+                  <td colSpan={5} className="p-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
                       <div className="p-4 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
                         <History size={28} />
@@ -548,6 +579,14 @@ const HistoricosTab: React.FC = () => {
                     >
                       <td className={`p-4 font-bold text-sm ${A.textPrimary}`}>
                         {h.descricao}
+                      </td>
+                      <td className={`p-4 text-xs ${A.textPrimary}`}>
+                        <div className="flex items-center gap-1.5">
+                          <Percent size={12} className="opacity-50" />
+                          <span className="font-semibold">
+                            {h.percentual_comissao != null ? Number(h.percentual_comissao).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00'}%
+                          </span>
+                        </div>
                       </td>
                       <td className={`p-4 text-xs ${A.textPrimary}`}>
                         <div className="flex items-center gap-1.5">
@@ -662,7 +701,7 @@ const HistoricosTab: React.FC = () => {
               <div className="flex justify-end pt-2">
                 <button
                   onClick={() => setDeleteBlocked({ show: false, historico: null, crediariosCount: 0 })}
-                  className="w-full bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 px-4 rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all active:scale-[0.98]"
+                  className="w-full bg-[#18181B] hover:bg-[#27272A] text-white py-2.5 px-4 rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all active:scale-[0.98]"
                 >
                   Entendi
                 </button>

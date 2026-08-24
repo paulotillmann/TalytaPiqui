@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '../supabaseClient';
 import { DashboardContext } from '../DashboardContext';
 import {
+  Settings,
   SlidersHorizontal,
   Lock,
   EyeOff,
@@ -232,7 +233,10 @@ const ConfiguracoesTab: React.FC = () => {
       className="space-y-4 text-left"
     >
       <div className="space-y-0.5">
-        <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+        <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${A.textPrimary} flex items-center gap-3`}>
+          <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+            <Settings size={16} />
+          </div>
           Configurações do Sistema
         </h1>
         <p className={`text-xs sm:text-sm ${A.textMuted}`}>

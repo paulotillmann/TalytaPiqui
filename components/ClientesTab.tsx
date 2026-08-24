@@ -374,7 +374,10 @@ const ClientesTab: React.FC = () => {
       {/* Top Header */}
       <div className="flex justify-between items-center text-left">
         <div className="space-y-0.5">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B] flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+              <Users size={16} />
+            </div>
             Clientes
           </h1>
           <p className="text-xs sm:text-sm text-[#6B6D76]">

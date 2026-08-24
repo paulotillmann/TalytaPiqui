@@ -353,7 +353,10 @@ const NotificacoesTab: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+          <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${A.textPrimary} flex items-center gap-3`}>
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+              <Bell size={16} />
+            </div>
             Notificações
           </h1>
           <p className={`text-xs sm:text-sm ${A.textMuted}`}>

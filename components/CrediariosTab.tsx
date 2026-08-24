@@ -1298,7 +1298,10 @@ const CrediariosTab: React.FC = () => {
       {/* Título e Filtro de Período Geral — Luxury Pastel */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-left">
         <div className="space-y-0.5">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B] flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+              <CreditCard size={16} />
+            </div>
             Crediários
           </h1>
           <p className="text-xs sm:text-sm text-[#6B6D76]">
