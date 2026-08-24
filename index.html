@@ -1,97 +1,99 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mundo Fitness - Gestão de loja</title>
-    <link rel="icon" type="image/png" href="/import/logomundo.png" />
+    <title>Talyta Piqui Semi Joias - Gestão & Consórcios</title>
+    <link rel="icon" type="image/png" href="/import/logo_talytaPiqui_.png" />
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
     <script>
       tailwind.config = {
-        darkMode: 'class',
         theme: {
           extend: {
             fontFamily: {
-              sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+              sans: ['Plus Jakarta Sans', 'Outfit', 'Inter', '-apple-system', 'sans-serif'],
+              display: ['Outfit', 'Plus Jakarta Sans', 'sans-serif'],
             },
             colors: {
+              canvas: {
+                DEFAULT: '#FAF7F2',
+                gradientEnd: '#F5EDE4',
+              },
+              surface: {
+                DEFAULT: '#FFFFFF',
+                subtle: '#FDFBF9',
+              },
+              borderSubtle: '#EFE8DE',
+              borderCard: '#F4EFEA',
+              textPrimary: '#18181B',
+              textSecondary: '#6B6D76',
+              textTertiary: '#9E9FA8',
+              pastel: {
+                ochre: '#F8E3C3',
+                'ochre-accent': '#E5C294',
+                'ochre-text': '#451A03',
+                blue: '#C7DCF9',
+                'blue-accent': '#9DC0F5',
+                'blue-text': '#082F49',
+                purple: '#DCBEF9',
+                'purple-accent': '#C196F4',
+                'purple-text': '#3B0764',
+                peach: '#F7C1B2',
+                'peach-accent': '#ED9781',
+                'peach-text': '#4C0519',
+                magenta: '#EFAEF4',
+                'magenta-accent': '#DE7FE4',
+                'magenta-text': '#701A75',
+                blush: '#F6B5A6',
+                'blush-accent': '#EA8974',
+                'blush-text': '#431407',
+                mint: '#C7F9E0',
+                'mint-accent': '#9DF5C4',
+                'mint-text': '#064E3B',
+              },
               brand: {
-                purple: '#7C3AED',
-                purpleDark: '#6D28D9',
-                lime: '#C0F62C',
-                blue: '#06B6D4',
+                purple: '#8B5CF6',
+                purpleDark: '#7C3AED',
+                lime: '#A7F3D0',
+                blue: '#93C5FD',
               },
-              neutralLight: 'var(--neutral-bg, #F2F2F2)',
-              textPrimary: '#0F172A',
-              textMuted: '#64748B',
-              borderGray: '#E2E8F0',
-              border: "hsl(var(--border))",
-              input: "hsl(var(--input))",
-              ring: "hsl(var(--ring))",
-              background: "hsl(var(--background))",
-              foreground: "hsl(var(--foreground))",
-              primary: {
-                DEFAULT: "hsl(var(--primary))",
-                foreground: "hsl(var(--primary-foreground))",
-              },
-              secondary: {
-                DEFAULT: "hsl(var(--secondary))",
-                foreground: "hsl(var(--secondary-foreground))",
-              },
-              destructive: {
-                DEFAULT: "hsl(var(--destructive))",
-                foreground: "hsl(var(--destructive-foreground))",
-              },
-              muted: {
-                DEFAULT: "hsl(var(--muted))",
-                foreground: "hsl(var(--muted-foreground))",
-              },
-              accent: {
-                DEFAULT: "hsl(var(--accent))",
-                foreground: "hsl(var(--accent-foreground))",
-              },
-              popover: {
-                DEFAULT: "hsl(var(--popover))",
-                foreground: "hsl(var(--popover-foreground))",
-              },
-              card: {
-                DEFAULT: "hsl(var(--card))",
-                foreground: "hsl(var(--card-foreground))",
-              },
+              neutralLight: '#FAF7F2',
+              textMuted: '#6B6D76',
+              borderGray: '#EFE8DE',
             },
             borderRadius: {
-              lg: "var(--radius)",
-              md: "calc(var(--radius) - 2px)",
-              sm: "calc(var(--radius) - 4px)",
+              'container': '28px',
+              'widget': '20px',
+              'card': '24px',
+              'pill': '9999px',
             },
+            boxShadow: {
+              'card': '0 10px 30px -10px rgba(0, 0, 0, 0.04), 0 4px 10px -3px rgba(0, 0, 0, 0.02)',
+              'hover': '0 14px 34px -10px rgba(0, 0, 0, 0.07), 0 6px 12px -3px rgba(0, 0, 0, 0.03)',
+              'subtle': '0 2px 8px rgba(0, 0, 0, 0.03)',
+            }
           },
         },
       }
     </script>
     <style>
       :root {
-        --neutral-bg: #F2F2F2;
-        --background: 0 0% 100%;
-        --foreground: 222.2 84% 4.9%;
-        --card: 0 0% 100%;
-        --card-foreground: 222.2 84% 4.9%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 222.2 84% 4.9%;
-        --primary: 222.2 47.4% 11.2%;
-        --primary-foreground: 210 40% 98%;
-        --secondary: 210 40% 96.1%;
-        --secondary-foreground: 222.2 47.4% 11.2%;
-        --muted: 210 40% 96.1%;
-        --muted-foreground: 215.4 16.3% 46.9%;
-        --accent: 210 40% 96.1%;
-        --accent-foreground: 222.2 47.4% 11.2%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 210 40% 98%;
-        --border: 214.3 31.8% 91.4%;
-        --input: 214.3 31.8% 91.4%;
-        --ring: 222.2 84% 4.9%;
-        --radius: 0.5rem;
+        --bg-canvas: #FAF7F2;
+        --bg-canvas-gradient: linear-gradient(135deg, #FAF7F2 0%, #F5EDE4 100%);
+        --surface-card: #FFFFFF;
+        --surface-card-subtle: #FDFBF9;
+        --border-subtle: #EFE8DE;
+        --text-primary: #18181B;
+        --text-secondary: #6B6D76;
+        --text-tertiary: #9E9FA8;
+      }
+      body {
+        background-color: #FAF7F2;
+        color: #18181B;
+        font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
       }
       .no-scrollbar::-webkit-scrollbar {
         display: none;
@@ -100,52 +102,41 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
       }
-      /* Customização global das barras de rolagem baseada no Design System */
+      /* Customização global das barras de rolagem Luxury Pastel */
       ::-webkit-scrollbar {
         width: 6px;
         height: 6px;
       }
       ::-webkit-scrollbar-track {
-        background: var(--neutral-bg);
+        background: #FAF7F2;
         border-radius: 9999px;
       }
       ::-webkit-scrollbar-thumb {
-        background: #A78BFA; /* brand-purple claro */
+        background: #E5DACB;
         border-radius: 9999px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #8B5CF6; /* brand-purple médio */
+        background: #D4C5B3;
       }
       * {
         scrollbar-width: thin;
-        scrollbar-color: #A78BFA var(--neutral-bg);
+        scrollbar-color: #E5DACB #FAF7F2;
       }
-      /* Estilos globais de foco para todos os inputs do projeto */
+      /* Estilos globais de foco para inputs e botões */
       input:focus:not(:disabled), 
       select:focus:not(:disabled), 
       textarea:focus:not(:disabled),
       button.month-popover-trigger:focus {
-        border-color: #7C3AED !important;
-        background-color: var(--neutral-bg) !important;
-        color: #0F172A !important; /* Texto legível sobre fundo claro */
+        border-color: #18181B !important;
+        background-color: #FFFFFF !important;
+        color: #18181B !important;
         outline: none !important;
-        box-shadow: 0 0 0 2px rgba(124, 90, 237, 0.2) !important;
-        --tw-ring-color: #7C3AED !important;
+        box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.08) !important;
       }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "framer-motion": "https://aistudiocdn.com/framer-motion@^12.23.24",
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0"
-  }
-}
-</script>
+
 </head>
-  <body class="bg-background text-foreground font-sans antialiased">
+  <body class="bg-[#FAF7F2] text-[#18181B] font-sans antialiased selection:bg-pastel-ochre selection:text-neutral-900">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

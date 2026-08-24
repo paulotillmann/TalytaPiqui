@@ -8,33 +8,37 @@ import {
   Plus,
   X,
   Search,
-  Shirt,
   UserPlus,
   ChevronLeft,
   ChevronRight,
   ArrowUp,
   ArrowDown,
-  ArrowUpDown
+  ArrowUpDown,
+  Sparkles,
+  CheckCircle2,
+  UserX
 } from 'lucide-react';
 
 interface Cliente {
   id: string;
-  bubble_id?: string;
   name: string;
   phone: string;
   email: string;
-  plan: string;
+  plan?: string;
   status: string;
   endereco?: string;
   datanascimento?: string;
   outrasinformacoes?: string;
+  preferencia_produto?: string;
   vestetamanho?: string;
+  tamanho_anel?: string;
   data_cadastro?: string;
 }
 
 const ClientesTab: React.FC = () => {
   const ctx = useContext(DashboardContext)!;
   const { A, globalSearch, clientesList, refreshClientes } = ctx;
+
   // Estados locais do Formulário
   const [showForm, setShowForm] = useState(false);
   const [selectedClienteId, setSelectedClienteId] = useState<string | null>(null);
@@ -45,17 +49,17 @@ const ClientesTab: React.FC = () => {
   const [endereco, setEndereco] = useState('');
   const [datanascimento, setDatanascimento] = useState('');
   const [data_cadastro, setDataCadastro] = useState('');
-  const [plano, setPlano] = useState('Premium');
   const [outrasinformacoes, setOutrasinformacoes] = useState('');
-  const [vestetamanho, setVestetamanho] = useState('');
+  const [preferenciaProduto, setPreferenciaProduto] = useState('');
+  const [tamanhoAnel, setTamanhoAnel] = useState('');
   const [status, setStatus] = useState('Ativo');
 
   // Estados locais de listagem/filtro
-  const [selectedSizeFilter, setSelectedSizeFilter] = useState<string | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [localSearch, setLocalSearch] = useState(''); // Estado para busca local opcional se quiserem no futuro, por enquanto vazio
+  const [localSearch, setLocalSearch] = useState('');
 
   const itemsPerPage = 14;
 
@@ -78,12 +82,12 @@ const ClientesTab: React.FC = () => {
     setNome(cliente.name || '');
     setTelefone(cliente.phone === '(00) 00000-0000' || cliente.phone === '(00)00000-0000' ? '' : cliente.phone || '');
     setEmail(cliente.email || '');
-    setPlano(cliente.plan || 'Premium');
     setEndereco(cliente.endereco || '');
     setDatanascimento(cliente.datanascimento ? cliente.datanascimento.substring(0, 10) : '');
     setDataCadastro(cliente.data_cadastro ? cliente.data_cadastro.substring(0, 10) : '');
     setOutrasinformacoes(cliente.outrasinformacoes || '');
-    setVestetamanho(cliente.vestetamanho || '');
+    setPreferenciaProduto(cliente.preferencia_produto || cliente.vestetamanho || '');
+    setTamanhoAnel(cliente.tamanho_anel || '');
     setStatus(cliente.status || 'Ativo');
     setShowForm(true);
   };
@@ -97,9 +101,9 @@ const ClientesTab: React.FC = () => {
     setEndereco('');
     setDatanascimento('');
     setDataCadastro('');
-    setPlano('Premium');
     setOutrasinformacoes('');
-    setVestetamanho('');
+    setPreferenciaProduto('');
+    setTamanhoAnel('');
     setStatus('Ativo');
     setShowForm(false);
   };
@@ -118,12 +122,13 @@ const ClientesTab: React.FC = () => {
             nome,
             celular: telefone || null,
             email: email || null,
-            plano,
             status,
             endereco: endereco || null,
             datanascimento: datanascimento ? datanascimento + 'T00:00:00Z' : null,
             outrasinformacoes: outrasinformacoes || null,
-            vestetamanho: vestetamanho || null,
+            preferencia_produto: preferenciaProduto || null,
+            vestetamanho: preferenciaProduto || null,
+            tamanho_anel: tamanhoAnel || null,
             data_cadastro: data_cadastro ? data_cadastro + 'T00:00:00Z' : null
           })
           .eq('id', selectedClienteId);
@@ -141,12 +146,13 @@ const ClientesTab: React.FC = () => {
               nome,
               celular: telefone || null,
               email: email || null,
-              plano,
               status,
               endereco: endereco || null,
               datanascimento: datanascimento ? datanascimento + 'T00:00:00Z' : null,
               outrasinformacoes: outrasinformacoes || null,
-              vestetamanho: vestetamanho || null,
+              preferencia_produto: preferenciaProduto || null,
+              vestetamanho: preferenciaProduto || null,
+              tamanho_anel: tamanhoAnel || null,
               data_cadastro: data_cadastro ? data_cadastro + 'T00:00:00Z' : new Date().toISOString()
             }
           ]);
@@ -165,26 +171,28 @@ const ClientesTab: React.FC = () => {
     }
   };
 
-  // Estatísticas de tamanhos
-  const sizeStats = useMemo(() => {
-    const stats: Record<string, number> = {
-      PP: 0,
-      P: 0,
-      M: 0,
-      G: 0,
-      GG: 0,
-      XG: 0,
-      XGG: 0,
-      'Não Informado': 0
-    };
+  // Estatísticas de Clientes para os KPI Cards
+  const clientStats = useMemo(() => {
+    let ativos = 0;
+    let inativos = 0;
+    let comPreferencia = 0;
+
     clientesList.forEach((c) => {
-      const size = c.vestetamanho ? String(c.vestetamanho).toUpperCase().trim() : '';
-      const mappedSize = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'].includes(size) ? size : 'Não Informado';
-      stats[mappedSize]++;
+      if (c.status === 'Ativo') {
+        ativos++;
+      } else {
+        inativos++;
+      }
+      if (c.preferencia_produto || c.vestetamanho) {
+        comPreferencia++;
+      }
     });
+
     return {
-      stats,
-      total: clientesList.length
+      total: clientesList.length,
+      ativos,
+      inativos,
+      comPreferencia
     };
   }, [clientesList]);
 
@@ -192,16 +200,16 @@ const ClientesTab: React.FC = () => {
   const filteredClientes = useMemo(() => {
     const sTermLocal = localSearch.toLowerCase().trim();
     const sTermGlobal = globalSearch.toLowerCase().trim();
-    
+
     let res = clientesList;
 
-    // Filtro por tamanho de roupa
-    if (selectedSizeFilter) {
-      res = res.filter((c) => {
-        const size = c.vestetamanho ? String(c.vestetamanho).toUpperCase().trim() : '';
-        const mappedSize = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'].includes(size) ? size : 'Não Informado';
-        return mappedSize === selectedSizeFilter;
-      });
+    // Filtros rápidos dos KPI cards
+    if (selectedFilter === 'ativos') {
+      res = res.filter((c) => c.status === 'Ativo');
+    } else if (selectedFilter === 'inativos') {
+      res = res.filter((c) => c.status !== 'Ativo');
+    } else if (selectedFilter === 'preferencia') {
+      res = res.filter((c) => !!(c.preferencia_produto || c.vestetamanho));
     }
 
     // Filtro por termos de busca
@@ -213,31 +221,37 @@ const ClientesTab: React.FC = () => {
         const phoneClean = c.phone ? c.phone.replace(/\D/g, '') : '';
         const addr = c.endereco ? c.endereco.toLowerCase() : '';
         const info = c.outrasinformacoes ? c.outrasinformacoes.toLowerCase() : '';
+        const pref = (c.preferencia_produto || c.vestetamanho || '').toLowerCase();
+        const anel = (c.tamanho_anel || '').toLowerCase();
 
         const termCleanGlobal = sTermGlobal.replace(/\D/g, '');
-        const matchGlobal = !sTermGlobal || 
+        const matchGlobal =
+          !sTermGlobal ||
           name.includes(sTermGlobal) ||
           mail.includes(sTermGlobal) ||
           phone.includes(sTermGlobal) ||
           (termCleanGlobal !== '' && phoneClean.includes(termCleanGlobal)) ||
           addr.includes(sTermGlobal) ||
-          info.includes(sTermGlobal);
+          info.includes(sTermGlobal) ||
+          pref.includes(sTermGlobal);
 
         const termCleanLocal = sTermLocal.replace(/\D/g, '');
-        const matchLocal = !sTermLocal || 
+        const matchLocal =
+          !sTermLocal ||
           name.includes(sTermLocal) ||
           mail.includes(sTermLocal) ||
           phone.includes(sTermLocal) ||
           (termCleanLocal !== '' && phoneClean.includes(termCleanLocal)) ||
           addr.includes(sTermLocal) ||
-          info.includes(sTermLocal);
+          info.includes(sTermLocal) ||
+          pref.includes(sTermLocal);
 
         return matchGlobal && matchLocal;
       });
     }
 
     return res;
-  }, [clientesList, selectedSizeFilter, globalSearch, localSearch]);
+  }, [clientesList, selectedFilter, globalSearch, localSearch]);
 
   // Ordenação
   const sortedClientes = useMemo(() => {
@@ -272,7 +286,7 @@ const ClientesTab: React.FC = () => {
 
   // Paginação
   const totalPages = Math.ceil(sortedClientes.length / itemsPerPage);
-  
+
   useEffect(() => {
     if (currentPage > totalPages && totalPages > 0) {
       setCurrentPage(totalPages);
@@ -355,15 +369,16 @@ const ClientesTab: React.FC = () => {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6"
+      className="space-y-4"
     >
+      {/* Top Header */}
       <div className="flex justify-between items-center text-left">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+        <div className="space-y-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
             Clientes
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
-            Consulte, edite ou crie novos clientes da academia.
+          <p className="text-xs sm:text-sm text-[#6B6D76]">
+            Consulte, edite ou crie novos clientes da Talyta Piqui Semi Joias.
           </p>
         </div>
         <button
@@ -371,148 +386,219 @@ const ClientesTab: React.FC = () => {
             resetForm();
             setShowForm(true);
           }}
-          className="flex items-center gap-2 bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 px-4 rounded-xl font-semibold shadow-md shadow-brand-purple/15 transition-all active:scale-[0.98]"
+          className="flex items-center gap-2 bg-[#18181B] hover:bg-[#27272A] text-white py-2.5 px-5 rounded-full text-xs font-bold shadow-sm transition-all active:scale-[0.98]"
         >
-          <Plus size={18} /> Novo Cliente
+          <Plus size={16} /> Novo Cliente
         </button>
       </div>
 
-      {/* Grid de Estatísticas por Tamanho */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-9 gap-4 select-none">
+      {/* Grid de Estatísticas — Luxury Pastel Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 select-none">
+        {/* Card 1: Total */}
         <motion.div
-          whileHover={{ y: -4 }}
+          whileHover={{ y: -3 }}
           onClick={() => {
-            setSelectedSizeFilter(null);
+            setSelectedFilter(null);
             setCurrentPage(1);
           }}
           className={`border cursor-pointer ${
-            selectedSizeFilter === null
-              ? 'border-brand-purple ring-2 ring-brand-purple/30 text-purple-950'
-              : 'border-purple-200 text-purple-950/80 hover:border-purple-300'
-          } rounded-[24px] p-5 shadow-sm flex flex-col justify-between min-h-[140px] transition-all relative overflow-hidden`}
-          style={{ backgroundColor: '#EFE0F8' }}
-          title="Mostrar todos os tamanhos"
+            selectedFilter === null
+              ? 'border-[#18181B] ring-2 ring-[#18181B]/20'
+              : 'border-[#EFE8DE] hover:border-[#D5C7B8]'
+          } rounded-[18px] p-3.5 sm:p-4 shadow-sm flex flex-col justify-between min-h-[96px] transition-all bg-pastel-purple text-[#3B0764]`}
+          title="Mostrar todos os clientes"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users size={16} className="text-brand-purple" />
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-900/70">
-                Total
+            <div className="flex items-center gap-1.5">
+              <Users size={14} className="text-[#3B0764]" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#3B0764]/75">
+                Total de Clientes
               </span>
             </div>
-            <div className="w-7 h-7 rounded-full flex items-center justify-center bg-purple-200/40 text-purple-700 transition-all">
-              <ArrowUpRight size={14} />
+            <div className="w-5 h-5 rounded-full flex items-center justify-center bg-white/60 text-[#3B0764]">
+              <ArrowUpRight size={11} />
             </div>
           </div>
-          <div className="mt-4 text-left">
-            <h4 className="text-3xl font-bold tracking-tight text-purple-955">
-              {sizeStats.total}
+          <div className="mt-1.5 text-left">
+            <h4 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#3B0764]">
+              {clientStats.total}
             </h4>
-            <p className="text-[10px] text-purple-800/80 font-medium mt-1">
-              Clientes ativos e inativos
+            <p className="text-[10.5px] text-[#3B0764]/80 font-medium mt-0.5">
+              Cadastrados no sistema
             </p>
           </div>
-          <div className="w-full bg-purple-200/50 h-1.5 rounded-full mt-4 overflow-hidden">
-            <div className="bg-brand-purple h-full rounded-full w-full" />
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
+            <div className="bg-[#3B0764] h-full rounded-full w-full" />
           </div>
         </motion.div>
 
-        {[
-          { size: 'PP', label: 'Tamanho PP', colorClass: 'text-cyan-500', barBg: 'bg-cyan-500' },
-          { size: 'P', label: 'Tamanho P', colorClass: 'text-emerald-500', barBg: 'bg-emerald-500' },
-          { size: 'M', label: 'Tamanho M', colorClass: 'text-[#A3E635]', barBg: 'bg-[#A3E635]' },
-          { size: 'G', label: 'Tamanho G', colorClass: 'text-brand-purple', barBg: 'bg-brand-purple' },
-          { size: 'GG', label: 'Tamanho GG', colorClass: 'text-blue-500', barBg: 'bg-blue-500' },
-          { size: 'XG', label: 'Tamanho XG', colorClass: 'text-rose-500', barBg: 'bg-rose-500' },
-          { size: 'XGG', label: 'Tamanho XGG', colorClass: 'text-amber-500', barBg: 'bg-amber-500' },
-          { size: 'Não Informado', label: 'Sem Tamanho', colorClass: 'text-slate-500', barBg: 'bg-slate-400' }
-        ].map((sObj) => {
-          const count = sizeStats.stats[sObj.size] || 0;
-          const pct = sizeStats.total > 0 ? Math.round((count / sizeStats.total) * 100) : 0;
-          const isSelected = selectedSizeFilter === sObj.size;
-
-          const borderRingClass = isSelected
-            ? sObj.size === 'M'
-              ? 'border-[#92d02e] ring-2 ring-[#A3E635]/30 text-purple-955'
-              : `${sObj.colorClass.replace('text-', 'border-')} ring-2 ${sObj.colorClass.replace('text-', 'ring-')}/30 text-purple-955`
-            : 'border-purple-200 text-purple-950/80 hover:border-purple-300';
-
-          return (
-            <motion.div
-              key={sObj.size}
-              whileHover={{ y: -4 }}
-              onClick={() => {
-                setSelectedSizeFilter((prev) => (prev === sObj.size ? null : sObj.size));
-                setCurrentPage(1);
+        {/* Card 2: Ativos */}
+        <motion.div
+          whileHover={{ y: -3 }}
+          onClick={() => {
+            setSelectedFilter((prev) => (prev === 'ativos' ? null : 'ativos'));
+            setCurrentPage(1);
+          }}
+          className={`border cursor-pointer ${
+            selectedFilter === 'ativos'
+              ? 'border-[#18181B] ring-2 ring-[#18181B]/20'
+              : 'border-[#EFE8DE] hover:border-[#D5C7B8]'
+          } rounded-[18px] p-3.5 sm:p-4 shadow-sm flex flex-col justify-between min-h-[96px] transition-all bg-pastel-mint text-[#064E3B]`}
+          title="Filtrar por clientes ativos"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <CheckCircle2 size={14} className="text-[#064E3B]" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#064E3B]/75">
+                Clientes Ativos
+              </span>
+            </div>
+            <div className="w-5 h-5 rounded-full flex items-center justify-center bg-white/60 text-[#064E3B]">
+              <ArrowUpRight size={11} />
+            </div>
+          </div>
+          <div className="mt-1.5 text-left">
+            <h4 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#064E3B]">
+              {clientStats.ativos}
+            </h4>
+            <p className="text-[10.5px] text-[#064E3B]/80 font-medium mt-0.5">
+              {clientStats.total > 0
+                ? `${Math.round((clientStats.ativos / clientStats.total) * 100)}% da base ativa`
+                : 'Nenhum'}
+            </p>
+          </div>
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
+            <div
+              className="bg-[#064E3B] h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${clientStats.total > 0 ? (clientStats.ativos / clientStats.total) * 100 : 0}%`
               }}
-              className={`border cursor-pointer ${borderRingClass} rounded-[24px] p-5 shadow-sm flex flex-col justify-between min-h-[140px] transition-all relative overflow-hidden`}
-              style={{ backgroundColor: '#EFE0F8' }}
-              title={`Filtrar por tamanho ${sObj.size}`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Shirt size={16} className={sObj.colorClass} />
-                  <span className="text-xs font-bold uppercase tracking-wider text-purple-900/70">
-                    {sObj.size === 'Não Informado' ? 'N/I' : sObj.size}
-                  </span>
-                </div>
-                <div className="w-7 h-7 rounded-full flex items-center justify-center bg-purple-200/40 text-purple-700 transition-all">
-                  <ArrowUpRight size={14} />
-                </div>
-              </div>
-              <div className="mt-4 text-left">
-                <h4 className="text-3xl font-bold tracking-tight text-purple-955">
-                  {count}
-                </h4>
-                <p className="text-[10px] text-purple-800/80 font-medium mt-1">
-                  {pct}% do total
-                </p>
-              </div>
-              <div className="w-full bg-purple-200/50 h-1.5 rounded-full mt-4 overflow-hidden">
-                <div
-                  className={`${sObj.barBg} h-full rounded-full transition-all duration-500`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-            </motion.div>
-          );
-        })}
+            />
+          </div>
+        </motion.div>
+
+        {/* Card 3: Com Preferência */}
+        <motion.div
+          whileHover={{ y: -3 }}
+          onClick={() => {
+            setSelectedFilter((prev) => (prev === 'preferencia' ? null : 'preferencia'));
+            setCurrentPage(1);
+          }}
+          className={`border cursor-pointer ${
+            selectedFilter === 'preferencia'
+              ? 'border-[#18181B] ring-2 ring-[#18181B]/20'
+              : 'border-[#EFE8DE] hover:border-[#D5C7B8]'
+          } rounded-[18px] p-3.5 sm:p-4 shadow-sm flex flex-col justify-between min-h-[96px] transition-all bg-pastel-ochre text-[#451A03]`}
+          title="Filtrar por clientes com preferência de produto cadastrada"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Sparkles size={14} className="text-[#451A03]" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#451A03]/75">
+                Com Preferência
+              </span>
+            </div>
+            <div className="w-5 h-5 rounded-full flex items-center justify-center bg-white/60 text-[#451A03]">
+              <ArrowUpRight size={11} />
+            </div>
+          </div>
+          <div className="mt-1.5 text-left">
+            <h4 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#451A03]">
+              {clientStats.comPreferencia}
+            </h4>
+            <p className="text-[10.5px] text-[#451A03]/80 font-medium mt-0.5">
+              Gostos e estilos anotados
+            </p>
+          </div>
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
+            <div
+              className="bg-[#451A03] h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${clientStats.total > 0 ? (clientStats.comPreferencia / clientStats.total) * 100 : 0}%`
+              }}
+            />
+          </div>
+        </motion.div>
+
+        {/* Card 4: Inativos */}
+        <motion.div
+          whileHover={{ y: -3 }}
+          onClick={() => {
+            setSelectedFilter((prev) => (prev === 'inativos' ? null : 'inativos'));
+            setCurrentPage(1);
+          }}
+          className={`border cursor-pointer ${
+            selectedFilter === 'inativos'
+              ? 'border-[#18181B] ring-2 ring-[#18181B]/20'
+              : 'border-[#EFE8DE] hover:border-[#D5C7B8]'
+          } rounded-[18px] p-3.5 sm:p-4 shadow-sm flex flex-col justify-between min-h-[96px] transition-all bg-pastel-peach text-[#4C0519]`}
+          title="Filtrar por clientes inativos"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <UserX size={14} className="text-[#4C0519]" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#4C0519]/75">
+                Inativos
+              </span>
+            </div>
+            <div className="w-5 h-5 rounded-full flex items-center justify-center bg-white/60 text-[#4C0519]">
+              <ArrowUpRight size={11} />
+            </div>
+          </div>
+          <div className="mt-1.5 text-left">
+            <h4 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#4C0519]">
+              {clientStats.inativos}
+            </h4>
+            <p className="text-[10.5px] text-[#4C0519]/80 font-medium mt-0.5">
+              Clientes desativados
+            </p>
+          </div>
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
+            <div
+              className="bg-[#4C0519] h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${clientStats.total > 0 ? (clientStats.inativos / clientStats.total) * 100 : 0}%`
+              }}
+            />
+          </div>
+        </motion.div>
       </div>
 
-      {/* Formulário de Criação/Edição */}
+      {/* Formulário de Criação/Edição — Luxury Pastel */}
       <AnimatePresence>
         {showForm && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className={`border ${A.card} rounded-[24px] p-6 overflow-hidden shadow-inner text-left`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.2 }}
+            className="bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] text-left"
           >
-            <div className="flex items-center justify-between gap-4 mb-6 pb-2">
-              <h3 className={`font-bold text-lg flex items-center gap-2 ${A.textPrimary}`}>
-                <UserPlus className="text-brand-purple" size={20} />
+            <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-[#EFE8DE]">
+              <h3 className="font-bold text-base flex items-center gap-2.5 text-[#18181B]">
+                <div className="w-7 h-7 rounded-full bg-[#18181B] text-white flex items-center justify-center">
+                  <UserPlus size={14} />
+                </div>
                 {selectedClienteId ? `Editar Cliente: ${nome}` : 'Cadastrar Novo Cliente'}
               </h3>
               <div className="flex items-center gap-2.5">
-                <span className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Status
                 </span>
                 <button
                   type="button"
                   onClick={() => setStatus((s) => (s === 'Ativo' ? 'Inativo' : 'Ativo'))}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                    status === 'Ativo' ? 'bg-brand-purple' : 'bg-slate-200 dark:bg-slate-700'
+                  className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
+                    status === 'Ativo' ? 'bg-[#18181B]' : 'bg-[#EFE8DE]'
                   }`}
-                  title={`Alterar status para ${status === 'Ativo' ? 'Inativo' : 'Ativo'}`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
-                      status === 'Ativo' ? 'translate-x-6' : 'translate-x-1'
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform duration-200 ${
+                      status === 'Ativo' ? 'translate-x-5' : 'translate-x-1'
                     }`}
                   />
                 </button>
-                <span className={`text-sm font-bold transition-colors duration-200 ${status === 'Ativo' ? 'text-brand-purple' : 'text-slate-400 dark:text-slate-500'}`}>
+                <span className={`text-xs font-bold ${status === 'Ativo' ? 'text-emerald-700' : 'text-[#6B6D76]'}`}>
                   {status}
                 </span>
               </div>
@@ -520,7 +606,7 @@ const ClientesTab: React.FC = () => {
 
             <form onSubmit={handleFormSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
               <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Nome
                 </label>
                 <input
@@ -529,12 +615,12 @@ const ClientesTab: React.FC = () => {
                   placeholder="Nome do cliente"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Telefone/WhatsApp
                 </label>
                 <input
@@ -543,12 +629,12 @@ const ClientesTab: React.FC = () => {
                   maxLength={15}
                   value={telefone}
                   onChange={handlePhoneChange}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   E-mail
                 </label>
                 <input
@@ -556,12 +642,12 @@ const ClientesTab: React.FC = () => {
                   placeholder="email@exemplo.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-6 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Endereço
                 </label>
                 <input
@@ -569,93 +655,86 @@ const ClientesTab: React.FC = () => {
                   placeholder="Rua, número, bairro"
                   value={endereco}
                   onChange={(e) => setEndereco(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-3 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Data de Nascimento
                 </label>
                 <input
                   type="date"
                   value={datanascimento}
                   onChange={(e) => setDatanascimento(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-3 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Data de Cadastro
                 </label>
                 <input
                   type="date"
                   value={data_cadastro}
                   onChange={(e) => setDataCadastro(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
-              <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                  Plano
+              {/* Campo Preferência de Produto */}
+              <div className="col-span-12 md:col-span-6 space-y-1">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                  Preferência de Produto
                 </label>
-                <select
-                  value={plano}
-                  onChange={(e) => setPlano(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-bold ${A.inputText}`}
-                >
-                  <option value="Premium">Premium</option>
-                  <option value="VIP">VIP</option>
-                  <option value="Básico">Básico</option>
-                </select>
+                <input
+                  type="text"
+                  placeholder="Ex: Brincos, Colares, Anéis, Ouro 18k, Prata 925"
+                  value={preferenciaProduto}
+                  onChange={(e) => setPreferenciaProduto(e.target.value)}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
+                />
               </div>
 
-              <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                  Tamanho de Roupa
-                </label>
-                <select
-                  value={vestetamanho}
-                  onChange={(e) => setVestetamanho(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-bold ${A.inputText}`}
-                >
-                  <option value="">Não Informado</option>
-                  <option value="PP">PP</option>
-                  <option value="P">P</option>
-                  <option value="M">M</option>
-                  <option value="G">G</option>
-                  <option value="GG">GG</option>
-                  <option value="XG">XG</option>
-                  <option value="XGG">XGG</option>
-                </select>
-              </div>
+               {/* Campo Tamanho do Anel */}
+               <div className="col-span-12 md:col-span-6 space-y-1">
+                 <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                   Tamanho do Anel
+                 </label>
+                 <input
+                   type="text"
+                   placeholder="Ex: 14, 16, 18, 20"
+                   value={tamanhoAnel}
+                   onChange={(e) => setTamanhoAnel(e.target.value)}
+                   className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
+                 />
+               </div>
 
-              <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+              <div className="col-span-12 md:col-span-6 space-y-1">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Outras Informações
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Restrição de saúde, observações"
+                  placeholder="Ex: Informações sobre o cliente, como: local de trabalho e outros."
                   value={outrasinformacoes}
                   onChange={(e) => setOutrasinformacoes(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
-              <div className="col-span-12 flex justify-end gap-2 mt-2">
+              <div className="col-span-12 flex justify-end gap-2 mt-3 pt-3 border-t border-[#EFE8DE]">
                 <button
                   type="button"
                   onClick={resetForm}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all`}
+                  className="px-5 py-2 rounded-full text-xs font-bold text-[#6B6D76] hover:bg-[#FAF7F2] transition-all"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer"
+                  className="bg-[#18181B] hover:bg-[#27272A] text-white px-6 py-2 rounded-full text-xs font-bold shadow-sm cursor-pointer"
                 >
                   Salvar
                 </button>
@@ -666,10 +745,10 @@ const ClientesTab: React.FC = () => {
       </AnimatePresence>
 
       {/* Barra de Busca Local */}
-      <div className={`border ${A.card} rounded-[24px] p-5 shadow-sm text-left`}>
+      <div className="bg-white border border-[#EFE8DE] rounded-[24px] p-4 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] text-left">
         <div className="relative w-full">
-          <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#64748B]">
-            <Search size={18} />
+          <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-[#9E9FA8]">
+            <Search size={16} />
           </span>
           <input
             type="text"
@@ -678,8 +757,8 @@ const ClientesTab: React.FC = () => {
               setLocalSearch(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Buscar por nome, endereço, telefone ou observações..."
-            className={`w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
+            placeholder="Buscar por nome, preferência de produto, telefone, endereço ou observações..."
+            className="w-full pl-11 pr-10 py-2.5 text-xs rounded-full border border-[#EFE8DE] bg-[#FAF7F2] text-[#18181B] outline-none focus:border-[#18181B] transition-all"
           />
           {localSearch && (
             <button
@@ -687,46 +766,46 @@ const ClientesTab: React.FC = () => {
                 setLocalSearch('');
                 setCurrentPage(1);
               }}
-              className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+              className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9E9FA8] hover:text-[#18181B] transition-colors"
               title="Limpar pesquisa"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Tabela de Clientes */}
-      <div className={`border ${A.card} rounded-[24px] overflow-hidden shadow-sm text-left`}>
+      {/* Tabela de Clientes — Luxury Pastel */}
+      <div className="bg-white border border-[#EFE8DE] rounded-[28px] overflow-hidden shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] text-left">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className={`border-b ${A.border} ${A.tableHeader}`}>
+              <tr className="border-b border-[#EFE8DE] bg-[#FAF7F2] text-[#6B6D76]">
                 {renderSortableHeader('name', 'Nome')}
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">Telefone</th>
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">E-mail</th>
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">Plano</th>
+                <th className="p-4 font-semibold uppercase tracking-wider text-[10px]">Telefone</th>
+                <th className="p-4 font-semibold uppercase tracking-wider text-[10px]">E-mail</th>
                 {renderSortableHeader('datanascimento', 'Data Nascimento')}
                 {renderSortableHeader('data_cadastro', 'Data Cadastro')}
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs text-center">Tamanho</th>
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">Endereço</th>
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">Observações</th>
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">Status</th>
+                {renderSortableHeader('preferencia_produto', 'Preferência de Produto')}
+                <th className="p-4 font-semibold uppercase tracking-wider text-[10px]">Tamanho do Anel</th>
+                <th className="p-4 font-semibold uppercase tracking-wider text-[10px]">Endereço</th>
+                <th className="p-4 font-semibold uppercase tracking-wider text-[10px]">Observações</th>
+                <th className="p-4 font-semibold uppercase tracking-wider text-[10px]">Status</th>
               </tr>
             </thead>
             <tbody>
               {paginatedClientes.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-12 text-center text-slate-500">
+                  <td colSpan={10} className="p-12 text-center text-[#6B6D76]">
                     <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                      <div className="p-4 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
-                        <Users size={28} />
+                      <div className="p-4 rounded-full bg-[#FAF7F2] text-[#9E9FA8]">
+                        <Users size={26} />
                       </div>
-                      <span className="font-bold text-base mt-2 text-slate-800 dark:text-slate-200">
+                      <span className="font-bold text-sm text-[#18181B]">
                         Nenhum cliente encontrado
                       </span>
-                      <span className="text-xs opacity-75">
-                        Nenhum registro corresponde aos filtros de busca atuais. Tente digitar outro termo.
+                      <span className="text-xs text-[#6B6D76]">
+                        Nenhum registro corresponde aos filtros de busca atuais.
                       </span>
                     </div>
                   </td>
@@ -738,28 +817,27 @@ const ClientesTab: React.FC = () => {
                     <tr
                       key={c.id}
                       onClick={() => handleEditClick(c)}
-                      className={`group border-b ${A.border} ${A.tableRowHover} transition-colors cursor-pointer ${
+                      className={`group border-b border-[#EFE8DE] transition-colors cursor-pointer ${
                         isEditing
-                          ? 'bg-purple-100/30 dark:bg-purple-950/20 border-purple-300/30'
-                          : 'hover:bg-purple-50/10 dark:hover:bg-[#1E1B4B]/10'
+                          ? 'bg-pastel-ochre/30'
+                          : 'hover:bg-[#FAF7F2]'
                       }`}
                       title="Clique para editar este cliente"
                     >
-                      <td className={`p-4 font-bold ${A.textPrimary}`}>
+                      <td className="p-4 font-bold text-[#18181B]">
                         <div className="flex items-center justify-between gap-2">
                           <span>{c.name}</span>
-                          <span className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:text-brand-purple transition-all duration-200">
+                          <span className="text-[#9E9FA8] opacity-0 group-hover:opacity-100 group-hover:text-[#18181B] transition-all">
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
-                              width="13"
-                              height="13"
+                              width="12"
+                              height="12"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
                               strokeWidth="2.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              className="lucide lucide-pencil"
                             >
                               <path d="M12 20h9" />
                               <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -767,49 +845,44 @@ const ClientesTab: React.FC = () => {
                           </span>
                         </div>
                       </td>
-                      <td className={`p-4 text-xs font-semibold ${A.textPrimary}`}>{c.phone}</td>
-                      <td className={`p-4 text-xs ${A.textPrimary}`}>{c.email || '-'}</td>
-                      <td className="p-4 text-xs">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            c.plan === 'VIP'
-                              ? 'bg-purple-100 text-purple-700'
-                              : c.plan === 'Premium'
-                              ? 'bg-blue-100 text-blue-700'
-                              : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {c.plan}
-                        </span>
-                      </td>
-                      <td className={`p-4 text-xs ${A.textPrimary}`}>
+                      <td className="p-4 text-xs font-semibold text-[#18181B]">{c.phone}</td>
+                      <td className="p-4 text-xs text-[#6B6D76]">{c.email || '-'}</td>
+                      <td className="p-4 text-xs text-[#18181B]">
                         {c.datanascimento
                           ? `${new Date(c.datanascimento).toLocaleDateString('pt-BR', {
                               timeZone: 'UTC'
                             })}${getAgeText(c.datanascimento)}`
                           : '-'}
                       </td>
-                      <td className={`p-4 text-xs ${A.textPrimary}`}>
+                      <td className="p-4 text-xs text-[#18181B]">
                         {c.data_cadastro ? new Date(c.data_cadastro).toLocaleDateString('pt-BR') : '-'}
                       </td>
-                      <td className="p-4 text-xs font-bold text-center">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-100 text-[10px]">
-                          {c.vestetamanho || '-'}
-                        </span>
+                      <td className="p-4 text-xs">
+                        {c.preferencia_produto || c.vestetamanho ? (
+                          <span className="px-2.5 py-1 rounded-full bg-pastel-purple/30 border border-[#DCBEF9] text-[#3B0764] text-[11px] font-bold inline-flex items-center gap-1">
+                            <Sparkles size={11} className="text-[#3B0764]" />
+                            {c.preferencia_produto || c.vestetamanho}
+                          </span>
+                        ) : (
+                          <span className="text-[#9E9FA8] font-normal">-</span>
+                        )}
                       </td>
-                      <td className={`p-4 text-xs max-w-[180px] truncate ${A.textPrimary}`} title={c.endereco}>
+                      <td className="p-4 text-xs text-[#18181B] font-medium">
+                        {c.tamanho_anel || '-'}
+                      </td>
+                      <td className="p-4 text-xs max-w-[180px] truncate text-[#6B6D76]" title={c.endereco}>
                         {c.endereco || '-'}
                       </td>
-                      <td className={`p-4 text-xs max-w-[180px] truncate ${A.textPrimary}`} title={c.outrasinformacoes}>
+                      <td className="p-4 text-xs max-w-[180px] truncate text-[#6B6D76]" title={c.outrasinformacoes}>
                         {c.outrasinformacoes || '-'}
                       </td>
                       <td className="p-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            c.status === 'Ativo' ? 'bg-[#C0F62C]/20 text-[#6D9800]' : 'bg-rose-100 text-rose-700'
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            c.status === 'Ativo' ? 'bg-pastel-mint text-[#064E3B]' : 'bg-pastel-peach text-[#4C0519]'
                           }`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${c.status === 'Ativo' ? 'bg-brand-lime' : 'bg-rose-500'}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${c.status === 'Ativo' ? 'bg-[#064E3B]' : 'bg-[#4C0519]'}`} />
                           {c.status}
                         </span>
                       </td>
@@ -823,33 +896,33 @@ const ClientesTab: React.FC = () => {
 
         {/* Paginação footer */}
         {totalPages > 1 && (
-          <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 p-5 border-t ${A.border} ${A.bgLight}`}>
-            <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-              Exibindo <span className="font-bold text-slate-900 dark:text-slate-100">{Math.min((currentPage - 1) * itemsPerPage + 1, filteredClientes.length)}</span> a{' '}
-              <span className="font-bold text-slate-900 dark:text-slate-100">{Math.min(currentPage * itemsPerPage, filteredClientes.length)}</span> de{' '}
-              <span className="font-bold text-slate-900 dark:text-slate-100">{filteredClientes.length}</span> clientes
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-[#EFE8DE] bg-[#FAF7F2]">
+            <div className="text-xs text-[#6B6D76] font-medium">
+              Exibindo <span className="font-bold text-[#18181B]">{Math.min((currentPage - 1) * itemsPerPage + 1, filteredClientes.length)}</span> a{' '}
+              <span className="font-bold text-[#18181B]">{Math.min(currentPage * itemsPerPage, filteredClientes.length)}</span> de{' '}
+              <span className="font-bold text-[#18181B]">{filteredClientes.length}</span> clientes
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 disabled={currentPage === 1}
-                className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                className={`p-2 rounded-full border transition-all cursor-pointer ${
                   currentPage === 1
-                    ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-brand-purple hover:border-brand-purple active:scale-95'
+                    ? 'opacity-40 cursor-not-allowed border-[#EFE8DE] bg-white text-[#9E9FA8]'
+                    : 'border-[#EFE8DE] bg-white text-[#18181B] hover:bg-[#F5EDE4] active:scale-95'
                 }`}
                 title="Página Anterior"
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={14} />
               </button>
               {getPageNumbers().map((pageNum) => (
                 <button
                   key={pageNum}
                   onClick={() => setCurrentPage(pageNum)}
-                  className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  className={`w-8 h-8 rounded-full text-xs font-bold transition-all cursor-pointer border ${
                     currentPage === pageNum
-                      ? 'bg-brand-purple border-brand-purple text-white shadow-md shadow-brand-purple/20'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-purple hover:border-brand-purple active:scale-95'
+                      ? 'bg-[#18181B] border-[#18181B] text-white shadow-sm'
+                      : 'border-[#EFE8DE] bg-white text-[#18181B] hover:bg-[#FAF7F2] active:scale-95'
                   }`}
                 >
                   {pageNum}
@@ -858,14 +931,14 @@ const ClientesTab: React.FC = () => {
               <button
                 onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                className={`p-2 rounded-full border transition-all cursor-pointer ${
                   currentPage === totalPages
-                    ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-brand-purple hover:border-brand-purple active:scale-95'
+                    ? 'opacity-40 cursor-not-allowed border-[#EFE8DE] bg-white text-[#9E9FA8]'
+                    : 'border-[#EFE8DE] bg-white text-[#18181B] hover:bg-[#F5EDE4] active:scale-95'
                 }`}
                 title="Próxima Página"
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={14} />
               </button>
             </div>
           </div>

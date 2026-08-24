@@ -417,7 +417,7 @@ const SorteioTab: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6 relative text-left"
+      className="space-y-4 relative text-left"
     >
       {/* Canvas Invisível para Confetes */}
       <canvas
@@ -426,17 +426,17 @@ const SorteioTab: React.FC = () => {
       />
 
       {/* Header Superior da Tela */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-brand-purple/10 text-brand-purple">
-              <Trophy size={24} />
+            <span className="p-1.5 rounded-xl bg-brand-purple/10 text-brand-purple">
+              <Trophy size={20} />
             </span>
-            <h1 className={`text-3xl font-extrabold tracking-tight ${A.textPrimary}`}>
+            <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${A.textPrimary}`}>
               Sorteio de Consórcios
             </h1>
           </div>
-          <p className={`text-sm ${A.textMuted}`}>
+          <p className={`text-xs sm:text-sm ${A.textMuted}`}>
             Selecione um grupo, visualize os participantes e execute o sorteio sequencial manual mês a mês.
           </p>
         </div>
@@ -459,13 +459,13 @@ const SorteioTab: React.FC = () => {
       </div>
 
       {/* GRID DE 3 COLUNAS */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
         
         {/* COLUNA 1: Grupos de Consórcio (3 colunas lg) */}
-        <div className={`lg:col-span-3 border ${A.card} rounded-[24px] p-5 shadow-sm space-y-4`}>
-          <div className="flex items-center justify-between border-b pb-3 border-slate-100 dark:border-slate-800">
-            <h2 className={`font-bold text-base flex items-center gap-2 ${A.textPrimary}`}>
-              <FolderHeart className="text-brand-purple" size={18} />
+        <div className={`lg:col-span-3 border ${A.card} rounded-[18px] p-3.5 shadow-sm space-y-3`}>
+          <div className="flex items-center justify-between border-b pb-2.5 border-slate-100 dark:border-slate-800">
+            <h2 className={`font-bold text-sm flex items-center gap-2 ${A.textPrimary}`}>
+              <FolderHeart className="text-brand-purple" size={16} />
               1. Grupos
             </h2>
             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950 text-brand-purple dark:text-purple-300">
@@ -476,29 +476,29 @@ const SorteioTab: React.FC = () => {
           {/* Campo de Busca de Grupos */}
           <div className="relative">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-              <Search size={16} />
+              <Search size={14} />
             </span>
             <input
               type="text"
               value={grupoSearchTerm}
               onChange={(e) => setGrupoSearchTerm(e.target.value)}
               placeholder="Buscar grupo..."
-              className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
+              className={`w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
             />
             {grupoSearchTerm && (
               <button
                 onClick={() => setGrupoSearchTerm('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <X size={14} />
+                <X size={12} />
               </button>
             )}
           </div>
 
           {/* Lista de Grupos */}
-          <div className="space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
             {filteredGrupos.length === 0 ? (
-              <div className="text-center py-8 text-xs text-slate-400">
+              <div className="text-center py-6 text-xs text-slate-400">
                 Nenhum grupo ativo encontrado.
               </div>
             ) : (
@@ -517,22 +517,22 @@ const SorteioTab: React.FC = () => {
                       if (isSpinning) return;
                       setSelectedGrupoId(g.id);
                     }}
-                    className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all duration-200 ${
+                    className={`p-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
                       isSelected
-                        ? 'border-brand-purple bg-brand-purple/5 shadow-md ring-2 ring-brand-purple/20'
+                        ? 'border-brand-purple bg-brand-purple/5 shadow-sm ring-1 ring-brand-purple/20'
                         : `${A.border} hover:border-brand-purple/50 ${A.bgHover}`
                     }`}
                   >
                     <div className="flex justify-between items-start">
-                      <h3 className={`font-bold text-sm leading-tight ${A.textPrimary}`}>
+                      <h3 className={`font-bold text-xs leading-tight ${A.textPrimary}`}>
                         {g.periodo_text || 'Sem nome'}
                       </h3>
                       {isComplete ? (
-                        <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                          <CheckCircle2 size={12} /> Concluído
+                        <span className="flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                          <CheckCircle2 size={11} /> Concluído
                         </span>
                       ) : (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
                           isSelected ? 'bg-brand-purple text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                         }`}>
                           {drawnInGroup}/{totalInGroup} Sorteados
@@ -540,20 +540,20 @@ const SorteioTab: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between text-xs font-semibold">
-                      <span className="text-brand-purple font-bold">
+                    <div className="mt-2 flex items-center justify-between text-xs font-semibold">
+                      <span className="text-brand-purple font-bold text-[11px]">
                         {g.valorcota_number ? new Intl.NumberFormat('pt-BR', {
                           style: 'currency',
                           currency: 'BRL'
                         }).format(g.valorcota_number) : 'R$ 0,00'}
                       </span>
-                      <span className={`text-[10px] ${A.textMuted}`}>
+                      <span className={`text-[9.5px] ${A.textMuted}`}>
                         Início: {g.mesinicial_date ? new Date(g.mesinicial_date).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '-'}
                       </span>
                     </div>
 
                     {/* Barra de Progresso do Grupo */}
-                    <div className="mt-2.5 w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                    <div className="mt-2 w-full bg-slate-200 dark:bg-slate-700 h-1 rounded-full overflow-hidden">
                       <div
                         className={`h-full transition-all duration-500 ${
                           isComplete ? 'bg-emerald-500' : 'bg-brand-purple'
@@ -569,12 +569,12 @@ const SorteioTab: React.FC = () => {
         </div>
 
         {/* COLUNA 2: Palco Principal do Sorteio & Interatividade (5 colunas lg) */}
-        <div className={`lg:col-span-5 border ${A.card} rounded-[24px] p-6 shadow-md space-y-6 flex flex-col justify-between min-h-[640px]`}>
+        <div className={`lg:col-span-5 border ${A.card} rounded-[18px] p-4 shadow-md space-y-4 flex flex-col justify-between min-h-[500px]`}>
           <div>
-            <div className="flex items-center justify-between border-b pb-4 border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between border-b pb-3 border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Sparkles className="text-amber-500 animate-bounce" size={20} />
-                <h2 className={`font-bold text-lg ${A.textPrimary}`}>
+                <Sparkles className="text-amber-500 animate-bounce" size={18} />
+                <h2 className={`font-bold text-base ${A.textPrimary}`}>
                   2. Arena de Sorteio
                 </h2>
               </div>
@@ -586,28 +586,28 @@ const SorteioTab: React.FC = () => {
                   className="flex items-center gap-1 text-xs font-bold text-rose-500 hover:text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
                   title="Resetar todos os sorteios deste grupo"
                 >
-                  <RotateCcw size={13} /> Resetar Grupo
+                  <RotateCcw size={12} /> Resetar Grupo
                 </button>
               )}
             </div>
 
             {/* Banner do Mês Alvo */}
             {selectedGrupo && proximoMesDetails && consorciosPendentes.length > 0 && (
-              <div className="mt-4 p-6 rounded-3xl bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white shadow-xl relative overflow-hidden border border-purple-500/30">
-                <div className="absolute top-0 right-0 translate-x-4 -translate-y-4 w-36 h-36 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
-                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="mt-3 p-4 rounded-2xl bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white shadow-lg relative overflow-hidden border border-purple-500/30">
+                <div className="absolute top-0 right-0 translate-x-4 -translate-y-4 w-32 h-32 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-black uppercase tracking-widest text-purple-200">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-200">
                       Mês Alvo a ser Sorteado ({consorciosSorteados.length + 1}ª Etapa)
                     </span>
-                    <h3 className="text-3xl md:text-4xl font-black text-amber-300 mt-1 tracking-tight flex items-center gap-3 drop-shadow-md">
-                      <Calendar size={32} className="text-amber-400 flex-shrink-0" />
+                    <h3 className="text-2xl md:text-3xl font-black text-amber-300 mt-0.5 tracking-tight flex items-center gap-2.5 drop-shadow-md">
+                      <Calendar size={24} className="text-amber-400 flex-shrink-0" />
                       {proximoMesDetails.text}
                     </h3>
                   </div>
                   <div className="sm:text-right">
-                    <span className="inline-block text-xs font-black px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 shadow-md">
-                      {consorciosPendentes.length} Participantes Elegíveis
+                    <span className="inline-block text-[11px] font-black px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow-md">
+                      {consorciosPendentes.length} Elegíveis
                     </span>
                   </div>
                 </div>
@@ -615,36 +615,36 @@ const SorteioTab: React.FC = () => {
             )}
 
             {/* PALCO DA ROLETA / SLOT MACHINE */}
-            <div className="mt-6 flex flex-col items-center justify-center">
+            <div className="mt-4 flex flex-col items-center justify-center">
               {!selectedGrupo ? (
-                <div className="text-center py-16 space-y-2">
-                  <FolderHeart size={48} className="mx-auto text-slate-300 dark:text-slate-600" />
-                  <p className={`font-bold text-sm ${A.textPrimary}`}>Nenhum grupo selecionado</p>
-                  <p className={`text-xs ${A.textMuted}`}>Selecione um grupo de consórcio na coluna 1 para começar.</p>
+                <div className="text-center py-12 space-y-1.5">
+                  <FolderHeart size={40} className="mx-auto text-slate-300 dark:text-slate-600" />
+                  <p className={`font-bold text-xs ${A.textPrimary}`}>Nenhum grupo selecionado</p>
+                  <p className={`text-[11px] ${A.textMuted}`}>Selecione um grupo de consórcio na coluna 1 para começar.</p>
                 </div>
               ) : consorciosPendentes.length === 0 ? (
                 /* Todos já Sorteados! */
-                <div className="text-center py-10 px-4 space-y-4 bg-emerald-500/10 border-2 border-emerald-500/30 rounded-3xl w-full">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/30 animate-pulse">
-                    <Trophy size={32} />
+                <div className="text-center py-8 px-4 space-y-3 bg-emerald-500/10 border-2 border-emerald-500/30 rounded-2xl w-full">
+                  <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/30 animate-pulse">
+                    <Trophy size={24} />
                   </div>
                   <div>
-                    <h3 className={`text-xl font-black ${A.textPrimary}`}>Grupo 100% Sorteado!</h3>
-                    <p className={`text-xs ${A.textMuted} mt-1`}>
+                    <h3 className={`text-lg font-black ${A.textPrimary}`}>Grupo 100% Sorteado!</h3>
+                    <p className={`text-xs ${A.textMuted} mt-0.5`}>
                       Todos os {consorciosDoGrupo.length} participantes já receberam seus respectivos meses de retirada.
                     </p>
                   </div>
                   <button
                     onClick={() => setShowFinalModal(true)}
-                    className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer"
+                    className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer"
                   >
-                    <Award size={16} /> Ver Resumo de Conclusão
+                    <Award size={14} /> Ver Resumo de Conclusão
                   </button>
                 </div>
               ) : (
                 /* ROLETA 3D DE SORTEIO COM ÁREA EXPANDIDA */
-                <div className="w-full space-y-6">
-                  <div className="relative w-full h-72 md:h-80 rounded-[32px] bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 p-8 flex flex-col items-center justify-center border-4 border-purple-500/50 shadow-2xl overflow-hidden">
+                <div className="w-full space-y-4">
+                  <div className="relative w-full h-56 md:h-64 rounded-2xl bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 p-5 flex flex-col items-center justify-center border-4 border-purple-500/50 shadow-xl overflow-hidden">
                     
                     {/* Efeito Glow da Roleta */}
                     <div className={`absolute inset-0 bg-gradient-to-r from-purple-600/30 via-indigo-600/30 to-purple-600/30 transition-opacity duration-300 ${
@@ -652,8 +652,8 @@ const SorteioTab: React.FC = () => {
                     }`} />
 
                     {/* Indicador Ponteiro de Sorteio */}
-                    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
-                      <div className="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[18px] border-t-amber-400 drop-shadow-[0_4px_10px_rgba(251,191,36,0.6)]" />
+                    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
+                      <div className="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[15px] border-t-amber-400 drop-shadow-[0_4px_10px_rgba(251,191,36,0.6)]" />
                     </div>
 
                     {/* Conteúdo Dinâmico da Roleta */}
@@ -664,15 +664,15 @@ const SorteioTab: React.FC = () => {
                           initial={{ scale: 0.9, opacity: 0.8 }}
                           animate={{ scale: [0.95, 1.08, 0.95], opacity: 1 }}
                           transition={{ repeat: Infinity, duration: 0.12 }}
-                          className="relative z-10 text-center space-y-3 px-4 w-full"
+                          className="relative z-10 text-center space-y-2 px-3 w-full"
                         >
-                          <span className="inline-block text-xs font-black uppercase tracking-widest text-amber-400 animate-pulse px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30">
+                          <span className="inline-block text-[10px] font-black uppercase tracking-widest text-amber-400 animate-pulse px-2.5 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/30">
                             ⚡ SORTEANDO PARCELA... ⚡
                           </span>
-                          <h4 className="text-3xl md:text-5xl font-black text-white tracking-wide break-words drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] leading-tight">
+                          <h4 className="text-2xl md:text-3xl font-black text-white tracking-wide break-words drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] leading-tight">
                             {consorciosPendentes[currentDisplayIndex]?.clientes?.nome || '...'}
                           </h4>
-                          <div className="inline-block px-4 py-1.5 rounded-full bg-amber-400/20 text-amber-300 font-extrabold text-sm border border-amber-400/40 shadow-lg">
+                          <div className="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 font-extrabold text-xs border border-amber-400/40 shadow-lg">
                             Cota #{consorciosPendentes[currentDisplayIndex]?.cotano_number || '-'}
                           </div>
                         </motion.div>
@@ -682,19 +682,19 @@ const SorteioTab: React.FC = () => {
                           initial={{ scale: 0.5, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                          className="relative z-10 text-center space-y-3 px-4 w-full"
+                          className="relative z-10 text-center space-y-2 px-3 w-full"
                         >
-                          <span className="inline-flex items-center gap-1.5 text-xs md:text-sm font-black uppercase tracking-widest text-amber-400 bg-amber-400/10 px-4 py-1 rounded-full border border-amber-400/30">
-                            <Crown size={18} className="text-amber-400" /> GANHADOR DO MÊS!
+                          <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-400 bg-amber-400/10 px-3 py-0.5 rounded-full border border-amber-400/30">
+                            <Crown size={15} className="text-amber-400" /> GANHADOR DO MÊS!
                           </span>
-                          <h4 className="text-3xl md:text-5xl font-black text-white tracking-wide break-words drop-shadow-[0_4px_16px_rgba(251,191,36,0.4)] leading-tight">
+                          <h4 className="text-2xl md:text-3xl font-black text-white tracking-wide break-words drop-shadow-[0_4px_16px_rgba(251,191,36,0.4)] leading-tight">
                             {winnerConsorcio.clientes?.nome || 'Ganhador'}
                           </h4>
-                          <div className="flex items-center justify-center gap-3 pt-1">
-                            <span className="px-4 py-1 rounded-full bg-amber-400 text-slate-950 font-black text-sm shadow-xl">
+                          <div className="flex items-center justify-center gap-2 pt-0.5">
+                            <span className="px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs shadow-md">
                               Cota #{winnerConsorcio.cotano_number}
                             </span>
-                            <span className="px-4 py-1 rounded-full bg-emerald-500 text-white font-black text-sm shadow-xl">
+                            <span className="px-3 py-0.5 rounded-full bg-emerald-500 text-white font-black text-xs shadow-md">
                               {winnerConsorcio.mesretirada_text}
                             </span>
                           </div>
@@ -702,15 +702,15 @@ const SorteioTab: React.FC = () => {
                       ) : (
                         <motion.div
                           key="idle"
-                          className="relative z-10 text-center space-y-3 px-4"
+                          className="relative z-10 text-center space-y-2 px-3"
                         >
-                          <span className="text-xs font-black uppercase tracking-widest text-purple-300 bg-purple-500/20 px-3 py-1 rounded-full border border-purple-400/30">
+                          <span className="text-[10px] font-black uppercase tracking-widest text-purple-300 bg-purple-500/20 px-2.5 py-0.5 rounded-full border border-purple-400/30">
                             PRONTO PARA O SORTEIO
                           </span>
-                          <h4 className="text-2xl md:text-4xl font-black text-white tracking-tight">
+                          <h4 className="text-xl md:text-2xl font-black text-white tracking-tight">
                             Sorteio do Mês: <span className="text-amber-300 font-black">{proximoMesDetails?.text}</span>
                           </h4>
-                          <p className="text-sm font-semibold text-purple-200">
+                          <p className="text-xs font-semibold text-purple-200">
                             {consorciosPendentes.length} participantes aguardando sorteio neste grupo
                           </p>
                         </motion.div>
@@ -719,14 +719,14 @@ const SorteioTab: React.FC = () => {
 
                     {/* Barra de Progresso do Sorteio em Tempo Real */}
                     {isSpinning && (
-                      <div className="absolute bottom-0 left-0 right-0 p-4 bg-transparent border-0 flex flex-col gap-1.5 z-30">
-                        <div className="flex justify-between items-center text-xs font-black uppercase tracking-wider text-white">
+                      <div className="absolute bottom-0 left-0 right-0 p-3 bg-transparent border-0 flex flex-col gap-1 z-30">
+                        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider text-white">
                           <span className="text-white flex items-center gap-1.5 drop-shadow-md">
-                            <Sparkles size={14} className="text-white animate-spin" /> REALIZANDO SORTEIO...
+                            <Sparkles size={12} className="text-white animate-spin" /> REALIZANDO SORTEIO...
                           </span>
-                          <span className="text-white font-black text-xs drop-shadow-md">{spinProgress}%</span>
+                          <span className="text-white font-black text-[10px] drop-shadow-md">{spinProgress}%</span>
                         </div>
-                        <div className="w-full bg-white/20 h-2.5 rounded-full overflow-hidden p-0.5 border border-white/30 backdrop-blur-sm shadow-inner">
+                        <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden p-0.5 border border-white/30 backdrop-blur-sm shadow-inner">
                           <div
                             className="h-full bg-white rounded-full transition-all duration-75 shadow-[0_0_10px_rgba(255,255,255,0.9)]"
                             style={{ width: `${spinProgress}%` }}
@@ -742,29 +742,29 @@ const SorteioTab: React.FC = () => {
 
           {/* CONTROLE MANUAL DISPARADO PELO USUÁRIO */}
           {selectedGrupo && consorciosPendentes.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 onClick={handleStartDraw}
                 disabled={isSpinning}
-                className={`w-full py-4 px-6 rounded-2xl font-black text-base shadow-xl flex items-center justify-center gap-3 transition-all transform active:scale-98 cursor-pointer ${
+                className={`w-full py-3 px-5 rounded-xl font-black text-sm shadow-lg flex items-center justify-center gap-2.5 transition-all transform active:scale-98 cursor-pointer ${
                   isSpinning
                     ? 'bg-slate-700 text-slate-300 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-brand-purple via-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-brand-purple/30 ring-4 ring-brand-purple/20'
+                    : 'bg-gradient-to-r from-brand-purple via-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-brand-purple/30 ring-2 ring-brand-purple/20'
                 }`}
               >
                 {isSpinning ? (
                   <>
-                    <div className="w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     <span>GIRANDO ROLETA...</span>
                   </>
                 ) : (
                   <>
-                    <Play size={20} className="fill-current" />
+                    <Play size={16} className="fill-current" />
                     <span>SORTEAR MÊS: {proximoMesDetails?.text?.toUpperCase()}</span>
                   </>
                 )}
               </button>
-              <p className={`text-[11px] text-center ${A.textMuted}`}>
+              <p className={`text-[10px] text-center ${A.textMuted}`}>
                 Cada clique dispara manualmente o sorteio do próximo mês da sequência.
               </p>
             </div>
@@ -772,14 +772,14 @@ const SorteioTab: React.FC = () => {
         </div>
 
         {/* COLUNA 3: Lista de Clientes do Grupo Selecionado (4 colunas lg) */}
-        <div className={`lg:col-span-4 border ${A.card} rounded-[24px] p-5 shadow-sm space-y-4`}>
-          <div className="flex items-center justify-between border-b pb-3 border-slate-100 dark:border-slate-800">
+        <div className={`lg:col-span-4 border ${A.card} rounded-[18px] p-3.5 shadow-sm space-y-3`}>
+          <div className="flex items-center justify-between border-b pb-2.5 border-slate-100 dark:border-slate-800">
             <div>
-              <h2 className={`font-bold text-base flex items-center gap-2 ${A.textPrimary}`}>
-                <Users className="text-brand-purple" size={18} />
+              <h2 className={`font-bold text-sm flex items-center gap-2 ${A.textPrimary}`}>
+                <Users className="text-brand-purple" size={16} />
                 3. Clientes do Grupo
               </h2>
-              <p className={`text-[11px] ${A.textMuted}`}>
+              <p className={`text-[10px] ${A.textMuted}`}>
                 {selectedGrupo ? selectedGrupo.periodo_text : 'Nenhum grupo selecionado'}
               </p>
             </div>
@@ -791,29 +791,29 @@ const SorteioTab: React.FC = () => {
           {/* Campo de Busca de Clientes */}
           <div className="relative">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-              <Search size={16} />
+              <Search size={14} />
             </span>
             <input
               type="text"
               value={clienteSearchTerm}
               onChange={(e) => setClienteSearchTerm(e.target.value)}
               placeholder="Buscar por cliente ou cota..."
-              className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
+              className={`w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
             />
             {clienteSearchTerm && (
               <button
                 onClick={() => setClienteSearchTerm('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <X size={14} />
+                <X size={12} />
               </button>
             )}
           </div>
 
           {/* Lista de Participantes */}
-          <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
             {filteredConsorcios.length === 0 ? (
-              <div className="text-center py-12 text-xs text-slate-400">
+              <div className="text-center py-8 text-xs text-slate-400">
                 Nenhum participante vinculado a este grupo.
               </div>
             ) : (
@@ -824,16 +824,16 @@ const SorteioTab: React.FC = () => {
                 return (
                   <div
                     key={c.id}
-                    className={`p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                    className={`p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2.5 ${
                       isCurrentWinner
-                        ? 'border-amber-400 bg-amber-500/10 shadow-md ring-2 ring-amber-400/40'
+                        ? 'border-amber-400 bg-amber-500/10 shadow-md ring-1 ring-amber-400/40'
                         : isDrawn
                         ? 'border-emerald-200 dark:border-emerald-900/40 bg-emerald-500/5'
                         : `${A.border} ${A.card}`
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 ${
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 ${
                         isDrawn
                           ? 'bg-emerald-500 text-white shadow-sm'
                           : 'bg-brand-purple/10 text-brand-purple'
@@ -844,27 +844,18 @@ const SorteioTab: React.FC = () => {
                         <p className={`font-bold text-xs break-words ${A.textPrimary}`}>
                           {c.clientes?.nome || 'Cliente Desconhecido'}
                         </p>
-                        <p className={`text-[10px] ${A.textMuted}`}>
+                        <p className={`text-[9.5px] ${A.textMuted}`}>
                           Cota: <span className="font-semibold">{c.cotano_number || '-'}</span>
                           {c.clientes?.celular ? ` • ${c.clientes.celular}` : ''}
                         </p>
                       </div>
                     </div>
 
-                    {/* Badge de Mês / Status */}
-                    <div>
-                      {isDrawn ? (
-                        <div className="flex flex-col items-end">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            <CheckCircle2 size={11} /> {c.mesretirada_text}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                          Aguardando
-                        </span>
-                      )}
-                    </div>
+                    {isDrawn && (
+                      <span className="flex-shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        {c.mesretirada_text}
+                      </span>
+                    )}
                   </div>
                 );
               })

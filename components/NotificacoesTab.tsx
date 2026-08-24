@@ -216,7 +216,7 @@ const generateMockNotifications = (): Notificacao[] => {
       id: 'n9',
       tipo: 'info',
       titulo: 'Atualização de sistema',
-      mensagem: 'Novas funcionalidades de importação Bubble.io adicionadas. Confira em Configurações.',
+      mensagem: 'Módulo de segurança e gestão de usuários atualizado.',
       lida: true,
       created_at: h(14400),
       link: '/configuracoes'
@@ -348,15 +348,15 @@ const NotificacoesTab: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6"
+      className="space-y-4"
     >
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${A.textPrimary}`}>
             Notificações
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
+          <p className={`text-xs sm:text-sm ${A.textMuted}`}>
             Acompanhe alertas, pagamentos e atualizações do sistema.
           </p>
         </div>

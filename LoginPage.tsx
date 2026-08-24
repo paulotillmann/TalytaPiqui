@@ -98,7 +98,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       });
 
       if (error) {
-        showAlert('Erro de Login', error.message, 'error');
+        showAlert('Erro de Acesso', error.message, 'error');
         setIsLoading(false);
         return;
       }
@@ -125,7 +125,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         await supabase.auth.signOut();
         showAlert(
           'Acesso Pendente',
-          'Sua conta foi cadastrada, mas ainda está pendente de aprovação pelo administrador. Entre em contato para liberar o acesso.',
+          'Sua conta foi cadastrada, mas ainda está sob análise de aprovação. Entre em contato para liberação.',
           'info'
         );
         setIsLoading(false);
@@ -152,7 +152,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     if (!acceptTerms) {
       showAlert(
         'Termos Obrigatórios',
-        'Você precisa aceitar os Termos de Serviço e a Política de Privacidade para prosseguir.',
+        'Você precisa aceitar os Termos de Serviço para prosseguir.',
         'info'
       );
       return;
@@ -179,11 +179,10 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
       showAlert(
         'Cadastro Realizado!',
-        'Sua conta foi criada com sucesso e está sob análise do administrador. Você receberá permissão em breve.',
+        'Sua conta foi criada com sucesso e está sob análise. Você receberá permissão de acesso em breve.',
         'success',
         () => {
           setView('login');
-          // Limpa os estados do cadastro
           setSignUpName('');
           setSignUpPhone('');
           setSignUpEmail('');
@@ -224,500 +223,443 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 h-screen overflow-hidden bg-neutralLight font-sans antialiased text-[#0F172A]">
-      {/* LADO ESQUERDO: Formulários de Fluxo (Login, Cadastro, Recuperação) */}
-      <div className="col-span-12 md:col-span-5 flex flex-col justify-between p-6 md:p-8 lg:p-10 bg-white shadow-xl z-10 h-full overflow-y-auto">
-        <div className="w-full max-w-md mx-auto my-auto py-2">
-
-          {/* Logo MundoFitness (Sempre no topo) */}
-          <div className="flex items-center justify-center w-full mb-4">
-            <div className="relative flex items-center justify-center w-[170px] h-[170px] rounded-full overflow-hidden border-2 border-brand-purple shadow-md">
+    <div className="min-h-screen bg-[#FAF7F2] font-sans antialiased text-[#18181B] flex items-center justify-center p-4 md:p-8">
+      
+      {/* CARD PRINCIPAL DE LOGIN — Luxury Pastel */}
+      <div className="w-full max-w-[1360px] bg-white border border-[#EFE8DE] rounded-[28px] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.06)] overflow-hidden flex flex-col md:flex-row min-h-[580px] transition-all duration-300">
+        
+        {/* COLUNA ESQUERDA: Formulários */}
+        <div className="w-full md:w-[390px] lg:w-[410px] shrink-0 p-6 sm:p-8 lg:p-10 flex flex-col justify-between bg-white z-10">
+          
+          {/* Logo & Marca Centralizada */}
+          <div>
+            <div className="flex justify-center mb-6">
               <img
-                src="/import/logomundo.png"
-                alt="MundoFitness Logo"
-                className="object-cover w-full h-full"
+                src="/import/logo_talytaPiqui_.png"
+                alt="Talyta Piqui Semi Joias"
+                className="w-28 h-28 object-contain"
               />
             </div>
-          </div>
 
-          <AnimatePresence mode="wait">
-            {view === 'login' && (
-              <motion.div
-                key="login"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-4"
-              >
-                <div className="space-y-1">
-                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-                    Entrar
-                  </h2>
-                  <p className="text-xs text-[#64748B]">
-                    Seja bem-vindo de volta! Insira suas credenciais para acessar sua conta.
-                  </p>
-                </div>
-
-                <form onSubmit={handleLoginSubmit} className="space-y-3">
-                  {/* Email */}
+            <AnimatePresence mode="wait">
+              {view === 'login' && (
+                <motion.div
+                  key="login"
+                  initial={{ opacity: 0, x: -15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 15 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-5"
+                >
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      E-mail
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Mail size={16} />
-                      </span>
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="exemplo@gmail.com"
-                        className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Senha */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      Senha
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Lock size={16} />
-                      </span>
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••"
-                        className="w-full pl-9 pr-9 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#64748B] hover:text-[#0F172A]"
-                      >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Opções extras */}
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <label className="flex items-center space-x-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="rounded border-gray-300 text-brand-purple focus:ring-brand-purple w-3.5 h-3.5"
-                      />
-                      <span className="text-[#64748B] select-none">Lembrar de mim</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setView('forgot')}
-                      className="text-brand-purple hover:underline font-semibold"
-                    >
-                      Esqueceu a senha?
-                    </button>
-                  </div>
-
-                  {/* Botão Entrar */}
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 rounded-xl font-semibold shadow-lg shadow-brand-purple/20 transition-all active:scale-[0.98] mt-2 flex items-center justify-center"
-                  >
-                    {isLoading ? (
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      'Entrar'
-                    )}
-                  </button>
-                </form>
-
-                {/* Rodapé da tela de login */}
-                <div className="text-center text-xs text-[#64748B] mt-1">
-                  Não tem uma conta?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setView('signup')}
-                    className="text-brand-purple hover:underline font-semibold"
-                  >
-                    Cadastre-se
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
-            {view === 'signup' && (
-              <motion.div
-                key="signup"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center space-x-2 text-brand-purple hover:text-brand-purpleDark transition-all">
-                    <button
-                      type="button"
-                      onClick={() => setView('login')}
-                      className="flex items-center text-[10px] font-bold uppercase tracking-wider gap-1"
-                    >
-                      <ArrowLeft size={14} /> Voltar ao Login
-                    </button>
-                  </div>
-                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] mt-1">
-                    Criar Conta
-                  </h2>
-                  <p className="text-xs text-[#64748B]">
-                    Inscreva-se hoje para iniciar sua rotina saudável com a MundoFitness.
-                  </p>
-                </div>
-
-                <form onSubmit={handleSignUpSubmit} className="space-y-2.5">
-                  {/* Nome Completo */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      Nome Completo
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <User size={16} />
-                      </span>
-                      <input
-                        type="text"
-                        required
-                        value={signUpName}
-                        onChange={(e) => setSignUpName(e.target.value)}
-                        placeholder="Seu nome completo"
-                        className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Telefone/Whatsapp */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      Telefone / Whatsapp
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Phone size={16} />
-                      </span>
-                      <input
-                        type="text"
-                        required
-                        maxLength={15}
-                        value={signUpPhone}
-                        onChange={handlePhoneChange}
-                        placeholder="(00) 00000-0000"
-                        className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {/* E-mail */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      E-mail
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Mail size={16} />
-                      </span>
-                      <input
-                        type="email"
-                        required
-                        value={signUpEmail}
-                        onChange={(e) => setSignUpEmail(e.target.value)}
-                        placeholder="exemplo@gmail.com"
-                        className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Senha */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      Senha
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Lock size={16} />
-                      </span>
-                      <input
-                        type={showSignUpPassword ? 'text' : 'password'}
-                        required
-                        value={signUpPassword}
-                        onChange={(e) => setSignUpPassword(e.target.value)}
-                        placeholder="Mínimo 6 caracteres"
-                        className="w-full pl-9 pr-9 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignUpPassword(!showSignUpPassword)}
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#64748B] hover:text-[#0F172A]"
-                      >
-                        {showSignUpPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Confirmar Senha */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      Confirmar Senha
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Lock size={16} />
-                      </span>
-                      <input
-                        type={showSignUpConfirmPassword ? 'text' : 'password'}
-                        required
-                        value={signUpConfirmPassword}
-                        onChange={(e) => setSignUpConfirmPassword(e.target.value)}
-                        placeholder="••••••"
-                        className="w-full pl-9 pr-9 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignUpConfirmPassword(!showSignUpConfirmPassword)}
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#64748B] hover:text-[#0F172A]"
-                      >
-                        {showSignUpConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Termos de Uso */}
-                  <div className="flex items-start space-x-1.5 text-xs font-semibold py-0.5">
-                    <input
-                      id="terms"
-                      type="checkbox"
-                      checked={acceptTerms}
-                      onChange={(e) => setAcceptTerms(e.target.checked)}
-                      className="rounded border-gray-300 text-brand-purple focus:ring-brand-purple w-3.5 h-3.5 mt-0.5"
-                    />
-                    <label htmlFor="terms" className="text-[#64748B] select-none leading-relaxed text-[11px]">
-                      Eu aceito os{' '}
-                      <a href="#terms" className="text-brand-purple hover:underline font-semibold">
-                        Termos
-                      </a>{' '}
-                      e a{' '}
-                      <a href="#privacy" className="text-brand-purple hover:underline font-semibold">
-                        Privacidade
-                      </a>.
-                    </label>
-                  </div>
-
-                  {/* Botão Cadastrar */}
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 rounded-xl font-semibold shadow-lg shadow-brand-purple/20 transition-all active:scale-[0.98] mt-1 flex items-center justify-center"
-                  >
-                    {isLoading ? (
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      'Cadastrar'
-                    )}
-                  </button>
-                </form>
-
-                {/* Rodapé da tela de cadastro */}
-                <div className="text-center text-xs text-[#64748B] mt-1">
-                  Já possui uma conta?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setView('login')}
-                    className="text-brand-purple hover:underline font-semibold"
-                  >
-                    Entrar
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
-            {view === 'forgot' && (
-              <motion.div
-                key="forgot"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center space-x-2 text-brand-purple hover:text-brand-purpleDark transition-all">
-                    <button
-                      type="button"
-                      onClick={() => setView('login')}
-                      className="flex items-center text-[10px] font-bold uppercase tracking-wider gap-1"
-                    >
-                      <ArrowLeft size={14} /> Voltar ao Login
-                    </button>
-                  </div>
-                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] mt-1">
-                    Recuperar Senha
-                  </h2>
-                  <p className="text-xs text-[#64748B]">
-                    Insira o e-mail associado à sua conta e enviaremos um link para redefinir sua senha.
-                  </p>
-                </div>
-
-                <form onSubmit={handleForgotSubmit} className="space-y-3">
-                  {/* Email */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      E-mail
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Mail size={16} />
-                      </span>
-                      <input
-                        type="email"
-                        required
-                        value={forgotEmail}
-                        onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder="exemplo@gmail.com"
-                        className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-transparent transition-all placeholder:text-gray-400 text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Botão Enviar */}
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 rounded-xl font-semibold shadow-lg shadow-brand-purple/20 transition-all active:scale-[0.98] mt-1 flex items-center justify-center"
-                  >
-                    {isLoading ? (
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      'Enviar Instruções'
-                    )}
-                  </button>
-                </form>
-              </motion.div>
-            )}
-
-            {view === 'forgot-success' && (
-              <motion.div
-                key="forgot-success"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-4 text-center"
-              >
-                <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="w-14 h-14 bg-purple-50 text-brand-purple rounded-full flex items-center justify-center shadow-inner">
-                    <CheckCircle2 size={32} className="text-brand-purple" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
-                      E-mail Enviado!
+                    <h2 className="text-2xl font-bold tracking-tight text-[#18181B]">
+                      Entrar no Sistema
                     </h2>
-                    <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-                      Enviamos um link com as instruções para redefinição de senha para{' '}
-                      <span className="font-semibold text-[#0F172A]">{forgotEmail}</span>. Por favor, verifique sua caixa de entrada.
+                    <p className="text-xs text-[#6B6D76]">
+                      Insira suas credenciais para gerenciar consórcios e clientes.
                     </p>
                   </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setView('login');
-                    setForgotEmail('');
-                  }}
-                  className="w-full bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 rounded-xl font-semibold shadow-lg shadow-brand-purple/20 transition-all active:scale-[0.98] mt-2"
+                  <form onSubmit={handleLoginSubmit} className="space-y-3.5">
+                    {/* E-mail */}
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                        E-mail
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#9E9FA8]">
+                          <Mail size={15} />
+                        </span>
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="seu.email@exemplo.com"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all placeholder:text-[#9E9FA8]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Senha */}
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                        Senha
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#9E9FA8]">
+                          <Lock size={15} />
+                        </span>
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="w-full pl-10 pr-10 py-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all placeholder:text-[#9E9FA8]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#9E9FA8] hover:text-[#18181B]"
+                        >
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Lembrar & Esqueceu Senha */}
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <label className="flex items-center space-x-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="rounded border-[#EFE8DE] text-[#18181B] focus:ring-[#18181B] w-3.5 h-3.5"
+                        />
+                        <span className="text-[#6B6D76] text-xs">Lembrar de mim</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setView('forgot')}
+                        className="text-xs font-semibold text-[#18181B] hover:underline"
+                      >
+                        Esqueceu a senha?
+                      </button>
+                    </div>
+
+                    {/* Botão Entrar */}
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-[#18181B] hover:bg-black text-white py-3 rounded-full text-xs font-semibold shadow-sm transition-all active:scale-[0.99] mt-2 flex items-center justify-center cursor-pointer"
+                    >
+                      {isLoading ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        'Acessar Painel'
+                      )}
+                    </button>
+                  </form>
+
+                  {/* Alternar para Cadastro */}
+                  <div className="text-center text-xs text-[#6B6D76] pt-2">
+                    Ainda não possui acesso?{' '}
+                    <button
+                      type="button"
+                      onClick={() => setView('signup')}
+                      className="font-bold text-[#18181B] hover:underline"
+                    >
+                      Cadastre-se
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {view === 'signup' && (
+                <motion.div
+                  key="signup"
+                  initial={{ opacity: 0, x: 15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -15 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-4"
                 >
-                  Voltar ao Login
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setView('login')}
+                      className="flex items-center text-[10px] font-bold uppercase tracking-wider text-[#6B6D76] hover:text-[#18181B] gap-1 transition-colors"
+                    >
+                      <ArrowLeft size={13} /> Voltar ao Login
+                    </button>
+                    <h2 className="text-2xl font-bold tracking-tight text-[#18181B] mt-1">
+                      Solicitar Acesso
+                    </h2>
+                    <p className="text-xs text-[#6B6D76]">
+                      Preencha seus dados para criar sua conta de operador.
+                    </p>
+                  </div>
 
-      {/* LADO DIREITO: Quadro com a imagem de login sem cortes (quadro se ajusta à imagem) */}
-      <div className="hidden md:flex md:col-span-7 h-screen items-center justify-center p-12 bg-white">
-        <div className="rounded-[40px] shadow-[0_32px_64px_rgba(0,0,0,0.28)] overflow-hidden max-w-full max-h-[80vh] flex items-center justify-center">
+                  <form onSubmit={handleSignUpSubmit} className="space-y-2.5">
+                    {/* Nome */}
+                    <div className="space-y-0.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                        Nome Completo
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#9E9FA8]">
+                          <User size={14} />
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          value={signUpName}
+                          onChange={(e) => setSignUpName(e.target.value)}
+                          placeholder="Seu nome completo"
+                          className="w-full pl-9 pr-3 py-2 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all placeholder:text-[#9E9FA8]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Telefone */}
+                    <div className="space-y-0.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                        Telefone / WhatsApp
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#9E9FA8]">
+                          <Phone size={14} />
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          maxLength={15}
+                          value={signUpPhone}
+                          onChange={handlePhoneChange}
+                          placeholder="(00) 00000-0000"
+                          className="w-full pl-9 pr-3 py-2 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all placeholder:text-[#9E9FA8]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* E-mail */}
+                    <div className="space-y-0.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                        E-mail
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#9E9FA8]">
+                          <Mail size={14} />
+                        </span>
+                        <input
+                          type="email"
+                          required
+                          value={signUpEmail}
+                          onChange={(e) => setSignUpEmail(e.target.value)}
+                          placeholder="exemplo@email.com"
+                          className="w-full pl-9 pr-3 py-2 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all placeholder:text-[#9E9FA8]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Senhas em Grid */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-0.5">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                          Senha
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          value={signUpPassword}
+                          onChange={(e) => setSignUpPassword(e.target.value)}
+                          placeholder="Mínimo 6"
+                          className="w-full px-3 py-2 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all"
+                        />
+                      </div>
+                      <div className="space-y-0.5">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                          Confirmar
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          value={signUpConfirmPassword}
+                          onChange={(e) => setSignUpConfirmPassword(e.target.value)}
+                          placeholder="Repita"
+                          className="w-full px-3 py-2 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Termos */}
+                    <div className="flex items-center space-x-2 text-xs pt-1">
+                      <input
+                        id="terms"
+                        type="checkbox"
+                        checked={acceptTerms}
+                        onChange={(e) => setAcceptTerms(e.target.checked)}
+                        className="rounded border-[#EFE8DE] text-[#18181B] focus:ring-[#18181B] w-3.5 h-3.5"
+                      />
+                      <label htmlFor="terms" className="text-[#6B6D76] text-[11px] select-none">
+                        Concordo com os termos de uso do sistema.
+                      </label>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-[#18181B] hover:bg-black text-white py-2.5 rounded-full text-xs font-semibold shadow-sm transition-all active:scale-[0.99] mt-2 flex items-center justify-center cursor-pointer"
+                    >
+                      {isLoading ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        'Finalizar Cadastro'
+                      )}
+                    </button>
+                  </form>
+                </motion.div>
+              )}
+
+              {view === 'forgot' && (
+                <motion.div
+                  key="forgot"
+                  initial={{ opacity: 0, x: 15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -15 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-4"
+                >
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setView('login')}
+                      className="flex items-center text-[10px] font-bold uppercase tracking-wider text-[#6B6D76] hover:text-[#18181B] gap-1 transition-colors"
+                    >
+                      <ArrowLeft size={13} /> Voltar ao Login
+                    </button>
+                    <h2 className="text-2xl font-bold tracking-tight text-[#18181B] mt-1">
+                      Recuperar Senha
+                    </h2>
+                    <p className="text-xs text-[#6B6D76]">
+                      Enviaremos instruções de redefinição para o seu e-mail cadastrado.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleForgotSubmit} className="space-y-3.5">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6B6D76]">
+                        E-mail Cadastrado
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#9E9FA8]">
+                          <Mail size={15} />
+                        </span>
+                        <input
+                          type="email"
+                          required
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          placeholder="seu.email@exemplo.com"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2]/50 text-xs font-medium text-[#18181B] outline-none focus:border-[#18181B] focus:bg-white transition-all placeholder:text-[#9E9FA8]"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-[#18181B] hover:bg-black text-white py-3 rounded-full text-xs font-semibold shadow-sm transition-all active:scale-[0.99] mt-2 flex items-center justify-center cursor-pointer"
+                    >
+                      {isLoading ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        'Enviar Link de Recuperação'
+                      )}
+                    </button>
+                  </form>
+                </motion.div>
+              )}
+
+              {view === 'forgot-success' && (
+                <motion.div
+                  key="forgot-success"
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-4 text-center py-4"
+                >
+                  <div className="w-14 h-14 bg-pastel-mint text-[#064E3B] rounded-full flex items-center justify-center mx-auto border border-[#9DF5C4]">
+                    <CheckCircle2 size={28} />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-xl font-bold text-[#18181B]">E-mail Enviado!</h2>
+                    <p className="text-xs text-[#6B6D76] max-w-xs mx-auto">
+                      Verifique sua caixa de entrada em <span className="font-semibold text-[#18181B]">{forgotEmail}</span> para redefinir sua senha.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView('login');
+                      setForgotEmail('');
+                    }}
+                    className="w-full bg-[#18181B] hover:bg-black text-white py-2.5 rounded-full text-xs font-semibold shadow-sm transition-all mt-2"
+                  >
+                    Voltar ao Login
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="text-center text-[10px] text-[#9E9FA8] pt-6">
+            © {new Date().getFullYear()} Talyta Piqui. Todos os direitos reservados.
+          </div>
+        </div>
+
+        {/* COLUNA DIREITA: Imagem Editorial — Wallpaper Talyta Piqui */}
+        <div className="hidden md:flex flex-1 bg-[#ECEAE6] border-l border-[#EFE8DE] relative overflow-hidden items-center justify-center min-h-[580px]">
           <img
-            src="/import/imagem_login.png"
-            alt="MundoFitness Login"
-            className="max-w-full max-h-[80vh] object-contain rounded-[40px]"
+            src="/import/wallpaper_talyta.png"
+            alt="Talyta Piqui Semi Joias - Elegância que revela quem você é"
+            className="w-full h-full object-cover object-center select-none pointer-events-none"
           />
         </div>
+
       </div>
 
-      {/* Modal de Avisos Customizado */}
+      {/* Modal de Alerta Customizado */}
       <AnimatePresence>
         {modal.isOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setModal({ ...modal, isOpen: false })}
-              className="absolute inset-0 bg-black/45 backdrop-blur-sm"
+              className="absolute inset-0 bg-neutral-900/30 backdrop-blur-sm"
             />
-
-            {/* Modal Content Card */}
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: 'spring', duration: 0.4 }}
-              className="relative bg-white w-full max-w-sm rounded-[24px] shadow-2xl p-6 overflow-hidden z-10 border border-gray-100 flex flex-col items-center text-center space-y-4"
+              transition={{ type: 'spring', duration: 0.3 }}
+              className="relative bg-white w-full max-w-sm rounded-[28px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] p-6 overflow-hidden z-10 border border-[#EFE8DE] flex flex-col items-center text-center space-y-4"
             >
-              {/* Botão de Fechar */}
               <button
                 type="button"
                 onClick={() => setModal({ ...modal, isOpen: false })}
-                className="absolute top-4 right-4 text-gray-400 hover:text-[#0F172A] transition-colors"
+                className="absolute top-4 right-4 text-[#9E9FA8] hover:text-[#18181B]"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
 
-              {/* Ícone por Tipo */}
               <div className="flex items-center justify-center">
                 {modal.type === 'success' && (
-                  <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center shadow-inner">
-                    <CheckCircle2 size={36} className="text-emerald-500" />
+                  <div className="w-14 h-14 bg-pastel-mint text-[#064E3B] rounded-full flex items-center justify-center border border-[#9DF5C4]">
+                    <CheckCircle2 size={30} />
                   </div>
                 )}
                 {modal.type === 'error' && (
-                  <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center shadow-inner">
-                    <XCircle size={36} className="text-rose-500" />
+                  <div className="w-14 h-14 bg-pastel-peach text-[#4C0519] rounded-full flex items-center justify-center border border-[#ED9781]">
+                    <XCircle size={30} />
                   </div>
                 )}
                 {modal.type === 'info' && (
-                  <div className="w-16 h-16 bg-blue-50 text-brand-blue rounded-full flex items-center justify-center shadow-inner">
-                    <AlertCircle size={36} className="text-brand-blue" />
+                  <div className="w-14 h-14 bg-pastel-blue text-[#082F49] rounded-full flex items-center justify-center border border-[#9DC0F5]">
+                    <AlertCircle size={30} />
                   </div>
                 )}
               </div>
 
-              {/* Título e Texto */}
               <div className="space-y-1">
-                <h3 className="text-lg font-bold text-[#0F172A]">{modal.title}</h3>
-                <p className="text-sm text-[#64748B] leading-relaxed">{modal.message}</p>
+                <h3 className="text-base font-bold text-[#18181B]">{modal.title}</h3>
+                <p className="text-xs text-[#6B6D76] leading-relaxed">{modal.message}</p>
               </div>
 
-              {/* Botão de Ação */}
               <button
                 type="button"
                 onClick={() => {
@@ -725,17 +667,15 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   setModal({ ...modal, isOpen: false });
                   if (onConfirm) onConfirm();
                 }}
-                className={`w-full py-2.5 rounded-xl font-semibold text-white shadow-lg transition-all active:scale-[0.98] ${modal.type === 'success' ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/10' :
-                    modal.type === 'error' ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/10' :
-                      'bg-brand-purple hover:bg-brand-purpleDark shadow-brand-purple/20'
-                  }`}
+                className="w-full py-2.5 rounded-full font-semibold text-xs text-white bg-[#18181B] hover:bg-black shadow-sm transition-all active:scale-[0.99] cursor-pointer"
               >
-                Ok, entendi
+                Entendido
               </button>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
     </div>
   );
 };

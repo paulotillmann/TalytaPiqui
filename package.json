@@ -1,13 +1,14 @@
 {
-  "name": "react-starter-template",
+  "name": "talytapiqui",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy ./dist --name mundofitness --compatibility-date 2026-07-15"
+    "deploy": "npm run build && wrangler pages deploy ./dist --project-name talytapiqui",
+    "pages:deploy": "npm run build && wrangler pages deploy ./dist --project-name talytapiqui"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",

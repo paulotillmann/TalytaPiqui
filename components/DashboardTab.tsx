@@ -24,7 +24,8 @@ import {
   Award,
   Crown,
   DollarSign,
-  BarChart3
+  BarChart3,
+  CreditCard
 } from 'lucide-react';
 
 const DashboardTab: React.FC = () => {
@@ -373,7 +374,7 @@ const DashboardTab: React.FC = () => {
   // Cálculo do Gráfico Comparativo Mensal (Consórcios + Crediários: Pagos vs Não Pagos)
   const monthlyComparativeData = useMemo(() => {
     const monthsShort = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    
+
     const monthly = Array.from({ length: 12 }, (_, i) => ({
       name: monthsShort[i],
       monthIdx: i,
@@ -468,7 +469,7 @@ const DashboardTab: React.FC = () => {
     // 1. Map of group ID to label
     const labelsMap: { [groupId: string]: string } = {};
     const labelsCount: { [label: string]: number } = {};
-    
+
     ctx.gruposList.forEach(g => {
       const baseLabel = g.periodo_text || 'Sem Grupo';
       const cotaStr = g.valorcota_number ? ` (R$ ${g.valorcota_number})` : '';
@@ -476,7 +477,7 @@ const DashboardTab: React.FC = () => {
       labelsMap[g.id] = fullBase;
       labelsCount[fullBase] = (labelsCount[fullBase] || 0) + 1;
     });
-    
+
     const sequenceTracker: { [label: string]: number } = {};
     ctx.gruposList.forEach(g => {
       const baseLabel = labelsMap[g.id];
@@ -487,7 +488,7 @@ const DashboardTab: React.FC = () => {
     });
 
     const groupsMap: { [key: string]: { id: string; name: string; paid: number; pending: number; mesinicial_date: string | null } } = {};
-    
+
     // 2. Initialize active groups for the selected month/year
     if (filterMonthIndex !== null && filterYearVal !== null) {
       ctx.gruposList.forEach(g => {
@@ -496,7 +497,7 @@ const DashboardTab: React.FC = () => {
         if (start && end) {
           const isAfterStart = (filterYearVal > start.year) || (filterYearVal === start.year && filterMonthIndex >= start.month);
           const isBeforeEnd = (filterYearVal < end.year) || (filterYearVal === end.year && filterMonthIndex <= end.month);
-          
+
           if (isAfterStart && isBeforeEnd) {
             groupsMap[g.id] = {
               id: g.id,
@@ -964,7 +965,7 @@ const DashboardTab: React.FC = () => {
   // Ângulos do Gauge
   const gaugeArcs = useMemo(() => {
     const P = fillingPercentage;
-    
+
     // Segmento 1: 200 a 132 graus
     const p1 = Math.min(1, Math.max(0, P / 0.3333));
     const end1 = 200 - p1 * 68;
@@ -984,46 +985,175 @@ const DashboardTab: React.FC = () => {
     };
   }, [fillingPercentage]);
 
+  // Cálculos rápidos para os KPIs Superiores do Dashboard
+  const summaryKpis = useMemo(() => {
+    const totalClientes = ctx.clientesList?.length || 0;
+    const consorciosAtivos = ctx.consorciosList?.length || 0;
+
+    // Total recebido no mês atual (consórcio + crediário)
+    const now = new Date();
+    const currM = now.getMonth();
+    const currY = now.getFullYear();
+
+    let totalRecebidoMes = 0;
+    chartData.consorcios.forEach((p) => {
+      if (p.datapagamento_date) {
+        const parts = parseDateParts(p.datapagamento_date);
+        if (parts && parts.month === currM && parts.year === currY) {
+          totalRecebidoMes += Number(p.valorpago_number || 0);
+        }
+      }
+    });
+
+    let totalCrediarioMes = 0;
+    chartData.crediarios.forEach((c) => {
+      if (c.data_pagamento || Number(c.valor_pago || 0) > 0) {
+        const parts = parseDateParts(c.data_pagamento || c.data_vencimento);
+        if (parts && parts.month === currM && parts.year === currY) {
+          totalCrediarioMes += Number(c.valor_pago || 0);
+        }
+      }
+    });
+
+    return {
+      totalClientes,
+      consorciosAtivos,
+      totalRecebidoGeralMes: totalRecebidoMes + totalCrediarioMes,
+      totalCrediarioMes,
+      totalConsorciosMes: totalRecebidoMes
+    };
+  }, [ctx.clientesList, ctx.consorciosList, chartData]);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6"
+      className="space-y-4"
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary}`}>
-            Dashboard
+      {/* CABEÇALHO DO DASHBOARD — Luxury Pastel Style */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#18181B]">
+            Visão Geral & Indicadores
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
-            Observe suas vendas e indicadores de forma simplificada.
+          <p className="text-xs lg:text-sm font-medium text-[#6B6D76] mt-0.5">
+            Acompanhe o desempenho de consórcios, crediários e clientes em tempo real.
           </p>
         </div>
-        <div className="flex items-center gap-3 self-start md:self-auto text-xs font-semibold">
+
+        {/* Controles de Ação do Topo */}
+        <div className="flex items-center gap-2.5 self-start md:self-auto text-xs font-semibold">
           <select
             value={chartYear}
             onChange={(e) => setChartYear(Number(e.target.value))}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border ${A.card} ${A.bgHover} shadow-sm outline-none cursor-pointer transition-all`}
+            className="px-4 py-2 rounded-full border border-[#EFE8DE] bg-white text-[#18181B] shadow-sm outline-none cursor-pointer hover:border-neutral-400 transition-all"
           >
-            <option value={2024}>Ano: 2024</option>
-            <option value={2025}>Ano: 2025</option>
-            <option value={2026}>Ano: 2026</option>
-            <option value={2027}>Ano: 2027</option>
+            <option value={2024}>Ano 2024</option>
+            <option value={2025}>Ano 2025</option>
+            <option value={2026}>Ano 2026</option>
+            <option value={2027}>Ano 2027</option>
           </select>
+
           <button
             onClick={handleRefreshAll}
             disabled={loadingChart}
-            className="p-2.5 rounded-xl bg-brand-purple text-white hover:bg-brand-purpleDark shadow-md shadow-brand-purple/15 transition-all disabled:opacity-50"
+            className="w-9 h-9 rounded-full bg-[#18181B] text-white hover:bg-black shadow-sm flex items-center justify-center transition-all disabled:opacity-50"
             title="Atualizar dados"
           >
             <RefreshCw size={14} className={loadingChart ? "animate-spin" : ""} />
           </button>
-          <button className={`p-2.5 rounded-xl border ${A.card} ${A.bgHover} shadow-sm transition-all`}>
-            <SlidersHorizontal size={14} />
-          </button>
         </div>
+      </div>
+
+      {/* GRADE DE CARDS KPI PASTEL — Luxury Pastel Design System */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+
+        {/* Card 1: Ochre — Total Recebido no Mês */}
+        <div className="bg-[#F8E3C3] text-[#451A03] rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] border border-[#E5C294]/50 flex flex-col justify-between transition-transform hover:-translate-y-0.5 min-h-[140px]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-85">
+              <DollarSign size={15} />
+              <span>Recebido no Mês</span>
+            </div>
+            <div className="w-6 h-6 rounded-full bg-black/5 flex items-center justify-center">
+              <ArrowUpRight size={13} className="opacity-70" />
+            </div>
+          </div>
+          <div className="my-2">
+            <span className="text-2xl lg:text-3xl font-extrabold tracking-tight">
+              {formatCurrency(summaryKpis.totalRecebidoGeralMes)}
+            </span>
+          </div>
+          <div className="text-[11px] font-medium opacity-80">
+            Consórcios + Crediários ({portugueseMonthNames[new Date().getMonth()]})
+          </div>
+        </div>
+
+        {/* Card 2: Blue — Recebidos em Consórcios no Mês */}
+        <div className="bg-[#C7DCF9] text-[#082F49] rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] border border-[#9DC0F5]/50 flex flex-col justify-between transition-transform hover:-translate-y-0.5 min-h-[140px]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-85">
+              <Award size={15} />
+              <span>Recebidos em Consórcios no Mês</span>
+            </div>
+            <div className="w-6 h-6 rounded-full bg-black/5 flex items-center justify-center">
+              <ArrowUpRight size={13} className="opacity-70" />
+            </div>
+          </div>
+          <div className="my-2">
+            <span className="text-2xl lg:text-3xl font-extrabold tracking-tight">
+              {formatCurrency(summaryKpis.totalConsorciosMes)}
+            </span>
+          </div>
+          <div className="text-[11px] font-medium opacity-80">
+            {summaryKpis.consorciosAtivos} cotas ativas no mês
+          </div>
+        </div>
+
+        {/* Card 3: Purple — Crediários do Mês */}
+        <div className="bg-[#DCBEF9] text-[#3B0764] rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] border border-[#C196F4]/50 flex flex-col justify-between transition-transform hover:-translate-y-0.5 min-h-[140px]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-85">
+              <TrendingUp size={15} />
+              <span>Crediários Recebidos</span>
+            </div>
+            <div className="w-6 h-6 rounded-full bg-black/5 flex items-center justify-center">
+              <ArrowUpRight size={13} className="opacity-70" />
+            </div>
+          </div>
+          <div className="my-2">
+            <span className="text-2xl lg:text-3xl font-extrabold tracking-tight">
+              {formatCurrency(summaryKpis.totalCrediarioMes)}
+            </span>
+          </div>
+          <div className="text-[11px] font-medium opacity-80">
+            Recebido em compras e parcelas
+          </div>
+        </div>
+
+        {/* Card 4: Peach — Base de Clientes */}
+        <div className="bg-[#F7C1B2] text-[#4C0519] rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] border border-[#ED9781]/50 flex flex-col justify-between transition-transform hover:-translate-y-0.5 min-h-[140px]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-85">
+              <User size={15} />
+              <span>Clientes Cadastrados</span>
+            </div>
+            <div className="w-6 h-6 rounded-full bg-black/5 flex items-center justify-center">
+              <ArrowUpRight size={13} className="opacity-70" />
+            </div>
+          </div>
+          <div className="my-2">
+            <span className="text-2xl lg:text-3xl font-extrabold tracking-tight">
+              {summaryKpis.totalClientes} <span className="text-lg font-bold opacity-80">clientes</span>
+            </span>
+          </div>
+          <div className="text-[11px] font-medium opacity-80">
+            Base ativa de clientes
+          </div>
+        </div>
+
       </div>
 
       <style>{`
@@ -1044,12 +1174,10 @@ const DashboardTab: React.FC = () => {
             color: black !important;
             z-index: 99999 !important;
           }
-          /* Ensure backgrounds print correctly */
           #chart-print-area * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
-          /* Hide print button/toggles when printing */
           #chart-print-header-actions {
             display: none !important;
           }
@@ -1057,69 +1185,74 @@ const DashboardTab: React.FC = () => {
       `}</style>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* GRAFICO DE RECEITAS (Stacked Bar Chart) */}
+        {/* GRAFICO DE RECEITAS (Stacked Bar Chart) — Luxury Pastel */}
         <div
           id="chart-print-area"
-          className={`lg:col-span-8 border ${A.card} rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[400px] relative transition-all duration-300`}
+          className="lg:col-span-8 bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[400px] relative transition-all duration-300"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-            <div className="space-y-1">
-              <h3 className={`font-bold text-lg ${A.textPrimary}`}>Entradas por Período</h3>
-              <p className={`text-xs ${A.textMuted}`}>
-                {viewMode === 'simplificado'
-                  ? `Receitas mensais do ano de ${chartYear}`
-                  : `Receitas diárias de ${portugueseMonthNames[new Date().getMonth()]} de ${chartYear}`
-                }
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+                <BarChart3 size={16} />
+              </div>
+              <div>
+                <h3 className="font-bold text-base text-[#18181B]">Entradas por Período</h3>
+                <p className="text-xs text-[#6B6D76]">
+                  {viewMode === 'simplificado'
+                    ? `Receitas mensais de ${chartYear}`
+                    : `Receitas diárias de ${portugueseMonthNames[new Date().getMonth()]} de ${chartYear}`
+                  }
+                </p>
+              </div>
             </div>
 
             {/* Ações do Gráfico */}
-            <div id="chart-print-header-actions" className="flex items-center gap-3 self-end sm:self-auto">
+            <div id="chart-print-header-actions" className="flex items-center gap-2 self-end sm:self-auto">
               <button
                 onClick={() => window.print()}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold ${A.card} ${A.bgHover} shadow-sm transition-all text-[#4B32A6] hover:bg-purple-50`}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#EFE8DE] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#FAF7F2] shadow-sm transition-all"
                 title="Imprimir gráfico"
               >
                 <Printer size={13} />
-                <span>Imprimir Gráfico</span>
+                <span>Imprimir</span>
               </button>
 
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-full text-[10px] font-bold">
+              <div className="flex items-center bg-[#F5EDE4]/70 p-1 rounded-full text-[10px] font-bold border border-[#EFE8DE]">
                 <button
                   onClick={() => setViewMode('detalhado')}
                   className={`px-3 py-1 rounded-full transition-all ${viewMode === 'detalhado'
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
                     }`}
                 >
-                  detalhado
+                  Detalhado
                 </button>
                 <button
                   onClick={() => setViewMode('simplificado')}
                   className={`px-3 py-1 rounded-full transition-all ${viewMode === 'simplificado'
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
                     }`}
                 >
-                  simplificado
+                  Simplificado
                 </button>
               </div>
             </div>
           </div>
 
           {/* Legenda do Gráfico */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-6 text-xs font-semibold px-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4 text-xs font-semibold px-2">
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full" style={{ backgroundImage: 'linear-gradient(135deg, #8B5CF6, #6D28D9)' }} />
-              <span className={A.textPrimary}>Consórcios Recebidos</span>
+              <span className="w-3 h-3 rounded-full bg-[#C7DCF9] border border-[#9DC0F5]" />
+              <span className="text-[#18181B]">Consórcios</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full" style={{ backgroundImage: 'linear-gradient(135deg, #22D3EE, #0891B2)' }} />
-              <span className={A.textPrimary}>Crediários (# DO CONSORCIO)</span>
+              <span className="w-3 h-3 rounded-full bg-[#DCBEF9] border border-[#C196F4]" />
+              <span className="text-[#18181B]">Crediários (Consórcio)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full" style={{ backgroundImage: 'linear-gradient(135deg, #A3E635, #84CC16)' }} />
-              <span className={A.textPrimary}>Crediários (COMPRAS)</span>
+              <span className="w-3 h-3 rounded-full bg-[#F8E3C3] border border-[#E5C294]" />
+              <span className="text-[#18181B]">Crediários (Compras)</span>
             </div>
           </div>
 
@@ -1127,7 +1260,7 @@ const DashboardTab: React.FC = () => {
           <div className="flex-1 relative flex items-end justify-center min-h-[220px] w-full mt-2">
             {loadingChart ? (
               <div className="absolute inset-0 flex items-center justify-center">
-                <RefreshCw size={24} className="animate-spin text-brand-purple" />
+                <RefreshCw size={24} className="animate-spin text-[#3B0764]" />
               </div>
             ) : activeData.length === 0 ? (
               <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">
@@ -1143,17 +1276,17 @@ const DashboardTab: React.FC = () => {
                     preserveAspectRatio="none"
                   >
                     <defs>
-                      <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor="#8B5CF6" />
-                        <stop offset="100%" stopColor="#6D28D9" />
+                      <linearGradient id="pastelBlueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#C7DCF9" />
+                        <stop offset="100%" stopColor="#8FB9F4" />
                       </linearGradient>
-                      <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor="#22D3EE" />
-                        <stop offset="100%" stopColor="#0891B2" />
+                      <linearGradient id="pastelPurpleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#DCBEF9" />
+                        <stop offset="100%" stopColor="#B989EE" />
                       </linearGradient>
-                      <linearGradient id="limeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor="#A3E635" />
-                        <stop offset="100%" stopColor="#84CC16" />
+                      <linearGradient id="pastelOchreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#F8E3C3" />
+                        <stop offset="100%" stopColor="#E9C18B" />
                       </linearGradient>
                     </defs>
 
@@ -1204,36 +1337,42 @@ const DashboardTab: React.FC = () => {
 
                       return (
                         <g key={`bar-group-${idx}`} className="transition-all duration-300">
-                          {/* Consórcios */}
+                          {/* Consórcios (Azul Pastel) */}
                           {h1 > 0 && (
                             <rect
                               x={x}
                               y={y1}
                               width={w}
                               height={h1}
-                              fill="url(#purpleGrad)"
+                              fill="url(#pastelBlueGrad)"
+                              stroke="#9DC0F5"
+                              strokeWidth="0.6"
                               rx={h2 === 0 && h3 === 0 ? 3 : 0}
                             />
                           )}
-                          {/* Crediários Consórcio */}
+                          {/* Crediários Consórcio (Roxo/Lilás Pastel) */}
                           {h2 > 0 && (
                             <rect
                               x={x}
                               y={y2}
                               width={w}
                               height={h2}
-                              fill="url(#cyanGrad)"
+                              fill="url(#pastelPurpleGrad)"
+                              stroke="#C196F4"
+                              strokeWidth="0.6"
                               rx={h3 === 0 ? 3 : 0}
                             />
                           )}
-                          {/* Crediários Compras */}
+                          {/* Crediários Compras (Ocre/Bege Pastel) */}
                           {h3 > 0 && (
                             <rect
                               x={x}
                               y={y3}
                               width={w}
                               height={h3}
-                              fill="url(#limeGrad)"
+                              fill="url(#pastelOchreGrad)"
+                              stroke="#E5C294"
+                              strokeWidth="0.6"
                               rx={3}
                             />
                           )}
@@ -1321,7 +1460,7 @@ const DashboardTab: React.FC = () => {
                   <div className="space-y-1.5 min-w-[210px]">
                     <div className="flex justify-between items-center gap-4">
                       <span className="flex items-center gap-1.5 text-slate-300">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-purple inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#9DC0F5] border border-[#082F49]/40 inline-block" />
                         Consórcios:
                       </span>
                       <span className="font-semibold text-slate-100">
@@ -1330,7 +1469,7 @@ const DashboardTab: React.FC = () => {
                     </div>
                     <div className="flex justify-between items-center gap-4">
                       <span className="flex items-center gap-1.5 text-slate-300">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-blue inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#C196F4] border border-[#3B0764]/40 inline-block" />
                         Crediários (Consórcio):
                       </span>
                       <span className="font-semibold text-slate-100">
@@ -1339,14 +1478,14 @@ const DashboardTab: React.FC = () => {
                     </div>
                     <div className="flex justify-between items-center gap-4">
                       <span className="flex items-center gap-1.5 text-slate-300">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-lime inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#E5C294] border border-[#451A03]/40 inline-block" />
                         Crediários (Compras):
                       </span>
                       <span className="font-semibold text-slate-100">
                         {formatCurrency(item.crediariosCompras)} <span className="text-[10px] text-slate-400 font-medium">({pctCrediariosCompras}%)</span>
                       </span>
                     </div>
-                    <div className="flex justify-between items-center gap-4 border-t border-slate-700/60 pt-1.5 mt-1.5 font-bold text-[13px] text-brand-purple">
+                    <div className="flex justify-between items-center gap-4 border-t border-slate-700/60 pt-1.5 mt-1.5 font-bold text-[13px] text-[#DCBEF9]">
                       <span className="text-white">Total:</span>
                       <span>{formatCurrency(totalVal)}</span>
                     </div>
@@ -1357,14 +1496,19 @@ const DashboardTab: React.FC = () => {
           </div>
         </div>
 
-        {/* QUADRO DE RETIRADAS DE CLIENTES */}
-        <div className={`lg:col-span-4 border ${A.card} rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[400px] h-full`}>
+        {/* QUADRO DE RETIRADAS DE CLIENTES — Luxury Pastel */}
+        <div className="lg:col-span-4 bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[400px] h-full">
           <div className="space-y-4 flex-1 flex flex-col">
             {/* Header do Quadro */}
-            <div className="flex items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="space-y-0.5">
-                <h3 className={`font-bold text-lg ${A.textPrimary}`}>Retiradas</h3>
-                <p className={`text-xs ${A.textMuted}`}>Clientes do mês</p>
+            <div className="flex items-center justify-between gap-4 border-b border-[#EFE8DE] pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+                  <Clock size={16} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-[#18181B]">Retiradas</h3>
+                  <p className="text-[11px] text-[#6B6D76]">Clientes do período</p>
+                </div>
               </div>
 
               {/* Seletor de Mês/Ano Popover */}
@@ -1372,16 +1516,16 @@ const DashboardTab: React.FC = () => {
                 {/* Trigger Button */}
                 <button
                   onClick={() => setIsWithdrawalFilterOpen(prev => !prev)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-brand-purple outline-none ${isWithdrawalFilterOpen
-                      ? 'bg-slate-900 text-white border-slate-800 dark:bg-slate-850'
-                      : `${A.card} ${A.textPrimary} ${A.border} hover:bg-slate-50 dark:hover:bg-slate-700`
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm transition-all outline-none ${isWithdrawalFilterOpen
+                      ? 'bg-[#18181B] text-white border-[#18181B]'
+                      : 'bg-white text-[#18181B] border-[#EFE8DE] hover:bg-[#FAF7F2]'
                     }`}
                 >
-                  <Calendar size={13} className="text-slate-400" />
+                  <Calendar size={13} className="text-[#6B6D76]" />
                   <span>{filterLabel}</span>
                   <ChevronDown
                     size={13}
-                    className={`text-slate-400 transition-transform ${isWithdrawalFilterOpen ? 'rotate-180' : ''}`}
+                    className={`text-[#6B6D76] transition-transform ${isWithdrawalFilterOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
@@ -1397,32 +1541,31 @@ const DashboardTab: React.FC = () => {
 
                       {/* Popover Card */}
                       <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
                         transition={{ duration: 0.15 }}
-                        className={`absolute right-0 mt-2 w-72 rounded-[24px] border p-4 shadow-xl z-50 flex flex-col gap-4 ${A.card
-                          } ${A.border}`}
+                        className="absolute right-0 mt-2 w-72 rounded-[24px] border border-[#EFE8DE] p-4 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 flex flex-col gap-3 bg-white"
                       >
                         {/* Year Selector Header */}
                         <div className="flex items-center justify-between font-bold text-sm">
                           <button
                             onClick={() => setFilterYear(prev => prev - 1)}
-                            className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} transition-all`}
+                            className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] transition-all"
                           >
                             <ChevronLeft size={14} />
                           </button>
-                          <span className={A.textPrimary}>{filterYear}</span>
+                          <span className="text-[#18181B]">{filterYear}</span>
                           <button
                             onClick={() => setFilterYear(prev => prev + 1)}
-                            className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} transition-all`}
+                            className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] transition-all"
                           >
                             <ChevronRight size={14} />
                           </button>
                         </div>
 
                         {/* 3x4 Month Grid */}
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-3 gap-1.5">
                           {shortMonthNames.map((mShort, idx) => {
                             const isSelected = activeFilterMonth === idx && activeFilterYear === filterYear;
                             return (
@@ -1433,9 +1576,9 @@ const DashboardTab: React.FC = () => {
                                   setSelectedWithdrawalMonthYear(`${monthName}/${filterYear}`);
                                   setIsWithdrawalFilterOpen(false);
                                 }}
-                                className={`py-2 rounded-xl text-xs font-semibold transition-all ${isSelected
-                                    ? 'bg-[#7C3AED] text-white shadow-md shadow-brand-purple/20'
-                                    : `${A.textPrimary} ${A.bgHover}`
+                                className={`py-1.5 rounded-full text-xs font-semibold transition-all ${isSelected
+                                    ? 'bg-[#18181B] text-white shadow-sm'
+                                    : 'text-[#18181B] hover:bg-[#FAF7F2]'
                                   }`}
                               >
                                 {mShort}
@@ -1445,7 +1588,7 @@ const DashboardTab: React.FC = () => {
                         </div>
 
                         {/* Divider */}
-                        <div className="border-t border-slate-100 dark:border-slate-800/80 my-1" />
+                        <div className="border-t border-[#EFE8DE] my-0.5" />
 
                         {/* Todos os Períodos Button */}
                         <button
@@ -1453,9 +1596,9 @@ const DashboardTab: React.FC = () => {
                             setSelectedWithdrawalMonthYear('');
                             setIsWithdrawalFilterOpen(false);
                           }}
-                          className={`w-full py-2.5 rounded-xl border border-dashed text-xs font-bold text-center transition-all ${!selectedWithdrawalMonthYear
-                              ? 'bg-[#7C3AED] text-white border-transparent'
-                              : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                          className={`w-full py-2 rounded-full border text-xs font-bold text-center transition-all ${!selectedWithdrawalMonthYear
+                              ? 'bg-[#18181B] text-white border-transparent'
+                              : 'border-[#EFE8DE] text-[#6B6D76] hover:bg-[#FAF7F2]'
                             }`}
                         >
                           Todos os Períodos
@@ -1468,12 +1611,12 @@ const DashboardTab: React.FC = () => {
             </div>
 
             {/* Listagem de Clientes */}
-            <div className="flex-1 overflow-y-auto max-h-[540px] space-y-3 pr-1">
+            <div className="flex-1 overflow-y-auto max-h-[540px] space-y-2.5 pr-1">
               {filteredWithdrawals.length === 0 ? (
                 <div className="h-full min-h-[200px] flex flex-col items-center justify-center text-center p-4">
-                  <Clock size={32} className="text-slate-300 dark:text-slate-600 mb-2 animate-pulse" />
-                  <p className="text-xs font-semibold text-slate-400">Nenhuma retirada agendada</p>
-                  <p className="text-[10px] text-slate-400/80 mt-0.5">para {selectedWithdrawalMonthYear || 'Todos os Períodos'}</p>
+                  <Clock size={30} className="text-[#9E9FA8] mb-2 opacity-50" />
+                  <p className="text-xs font-semibold text-[#6B6D76]">Nenhuma retirada agendada</p>
+                  <p className="text-[10px] text-[#9E9FA8] mt-0.5">para {selectedWithdrawalMonthYear || 'Todos os Períodos'}</p>
                 </div>
               ) : (
                 filteredWithdrawals.map(c => {
@@ -1485,36 +1628,35 @@ const DashboardTab: React.FC = () => {
                   return (
                     <div
                       key={c.id}
-                      className={`p-4 rounded-2xl border ${A.border} hover:shadow-sm transition-all duration-200 ${isRetirado ? 'bg-emerald-500/5 border-emerald-500/10' : ''
+                      className={`p-3.5 rounded-[20px] border border-[#EFE8DE] hover:shadow-sm transition-all duration-200 ${isRetirado ? 'bg-pastel-mint/30' : 'bg-[#FAF7F2]/60'
                         }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className={`text-sm font-extrabold ${A.textPrimary} uppercase tracking-tight`}>
+                          <p className="text-xs font-bold text-[#18181B] uppercase tracking-tight">
                             {c.clientes?.nome || 'Cliente sem nome'}
                           </p>
 
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                            {/* Contato do Cliente */}
                             {c.clientes?.celular && (
                               <a
                                 href={getWhatsAppLink(c.clientes.celular)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-xs text-brand-purple hover:underline font-bold"
+                                className="inline-flex items-center gap-1 text-[11px] text-emerald-700 hover:underline font-bold"
                                 title="Enviar mensagem no WhatsApp"
                               >
-                                <Phone size={12} />
+                                <Phone size={11} />
                                 <span>{c.clientes.celular}</span>
-                                <ExternalLink size={10} />
+                                <ExternalLink size={9} />
                               </a>
                             )}
-                            
-                            {c.clientes?.vestetamanho && (
+
+                            {(c.clientes?.preferencia_produto || c.clientes?.vestetamanho) && (
                               <>
-                                {c.clientes?.celular && <span className="text-slate-300 dark:text-slate-700 font-bold">•</span>}
-                                <span className="text-xs font-bold text-slate-400">
-                                  Tamanho: <span className="text-brand-purple font-extrabold">{c.clientes.vestetamanho}</span>
+                                {c.clientes?.celular && <span className="text-[#9E9FA8]">•</span>}
+                                <span className="text-[10px] font-semibold text-[#6B6D76]">
+                                  Pref.: <span className="text-[#18181B] font-bold">{c.clientes.preferencia_produto || c.clientes.vestetamanho}</span>
                                 </span>
                               </>
                             )}
@@ -1523,17 +1665,17 @@ const DashboardTab: React.FC = () => {
 
                         {/* Cota Info */}
                         <div className="text-right">
-                          <span className="inline-block px-2 py-0.5 rounded bg-brand-purple/10 text-brand-purple text-xs font-bold">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-pastel-purple text-[#3B0764] text-[10px] font-bold border border-[#C196F4]/40">
                             Cota {c.cotano_number}
                           </span>
-                          <p className={`text-xs font-bold mt-1 ${A.textPrimary}`}>
+                          <p className="text-xs font-bold mt-1 text-[#18181B]">
                             {formatCurrency(Number(c.grupos?.valorcota_number || 0))}
                           </p>
                         </div>
                       </div>
 
                       {/* Informações de Grupo e Retirada */}
-                      <div className="mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/60 pt-2.5 text-xs font-bold text-slate-400">
+                      <div className="mt-2.5 flex items-center justify-between border-t border-[#EFE8DE] pt-2 text-[10px] font-semibold text-[#6B6D76]">
                         <span>{c.grupos?.periodo_text || 'Grupo sem período'}</span>
 
                         {/* Editor de Data de Retirada */}
@@ -1544,33 +1686,33 @@ const DashboardTab: React.FC = () => {
                                 type="date"
                                 value={withdrawalDateInput}
                                 onChange={(e) => setWithdrawalDateInput(e.target.value)}
-                                className={`px-2 py-1 text-xs rounded-lg border outline-none ${A.inputText}`}
+                                className="px-2 py-0.5 text-xs rounded-lg border border-[#EFE8DE] bg-white outline-none"
                               />
                               <button
                                 onClick={() => handleSaveWithdrawalDate(c.id)}
-                                className="p-1 rounded bg-brand-purple text-white hover:bg-brand-purpleDark"
+                                className="p-1 rounded-full bg-[#18181B] text-white hover:bg-black"
                                 title="Salvar"
                               >
-                                <Check size={11} />
+                                <Check size={10} />
                               </button>
                               <button
                                 onClick={() => setEditingConsorcioId(null)}
-                                className="p-1 rounded bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 hover:bg-slate-300"
+                                className="p-1 rounded-full bg-neutral-200 text-neutral-700 hover:bg-neutral-300"
                                 title="Cancelar"
                               >
-                                <X size={11} />
+                                <X size={10} />
                               </button>
                             </div>
                           ) : (
                             <button
                               onClick={() => handleStartEditWithdrawal(c.id, c.dataretirada_date)}
-                              className={`px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${isRetirado
-                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20'
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-all flex items-center gap-1 ${isRetirado
+                                  ? 'bg-pastel-mint text-[#064E3B] border border-[#9DF5C4]'
+                                  : 'bg-pastel-ochre text-[#451A03] border border-[#E5C294]'
                                 }`}
-                              title={isRetirado ? "Clique para editar a data de retirada" : "Clique para marcar como retirado"}
+                              title={isRetirado ? "Clique para editar data" : "Clique para marcar como retirado"}
                             >
-                              {isRetirado ? <Check size={11} /> : <Clock size={11} />}
+                              {isRetirado ? <Check size={10} /> : <Clock size={10} />}
                               <span>{isRetirado ? `Retirado: ${formattedWithdrawalDate}` : 'Pendente'}</span>
                             </button>
                           )}
@@ -1585,34 +1727,821 @@ const DashboardTab: React.FC = () => {
         </div>
       </div>
 
-      {/* SEÇÃO 2: GRUPOS DE CONSÓRCIOS + CREDIÁRIOS (Abaixo de Entradas por Período) */}
+      {/* SEÇÃO 2: GRÁFICO COMPARATIVO MENSAL + CREDIÁRIOS — Luxury Pastel */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className={`md:col-span-2 border ${A.card} rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[480px]`}>
+        {/* GRÁFICO COMPARATIVO MENSAL */}
+        <div className="md:col-span-2 bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[480px] transition-all duration-300 relative overflow-hidden">
+          {/* Header do Card */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EFE8DE] pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+                <BarChart3 size={16} />
+              </div>
+              <div>
+                <h3 className="font-bold text-base text-[#18181B]">
+                  Comparativo Mensal
+                </h3>
+                <p className="text-xs text-[#6B6D76] mt-0.5">
+                  Consórcios + Crediários (Pagos vs Em Aberto)
+                </p>
+              </div>
+            </div>
+
+            {/* Seletor de Ano */}
+            <div className="flex items-center gap-2 self-start sm:self-auto text-xs font-semibold">
+              <select
+                value={comparativeChartYear}
+                onChange={(e) => setComparativeChartYear(Number(e.target.value))}
+                className="px-3 py-1 rounded-full border border-[#EFE8DE] bg-white text-[#18181B] outline-none cursor-pointer hover:bg-[#FAF7F2] shadow-sm"
+              >
+                <option value={2024}>Ano 2024</option>
+                <option value={2025}>Ano 2025</option>
+                <option value={2026}>Ano 2026</option>
+                <option value={2027}>Ano 2027</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Legenda do Gráfico Comparativo */}
+          <div className="flex flex-wrap items-center gap-4 pt-3 pb-1 text-xs font-semibold px-1">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#E5C294]" />
+              <span className="text-[#18181B] text-[11px]">Pagos</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#9DC0F5]" />
+              <span className="text-[#18181B] text-[11px]">Em Aberto</span>
+            </div>
+          </div>
+
+          {/* Visualização de Colunas Comparativas */}
+          <div className="flex-1 relative flex items-end justify-center min-h-[220px] w-full mt-2">
+            <div className="w-full h-full relative flex flex-col justify-between">
+              <div className="flex-1 relative">
+                <svg
+                  className="w-full h-full min-h-[200px]"
+                  viewBox="0 0 720 224"
+                  preserveAspectRatio="none"
+                >
+                  {/* Linhas de Grade */}
+                  {Array.from({ length: 4 }).map((_, i) => {
+                    const y = 24 + (176 / 3) * i;
+                    return (
+                      <line
+                        key={`comp-grid-${i}`}
+                        x1="10"
+                        y1={y}
+                        x2="710"
+                        y2={y}
+                        stroke="#EFE8DE"
+                        strokeWidth="0.8"
+                        strokeDasharray="4 4"
+                      />
+                    );
+                  })}
+
+                  {/* Colunas por Mês */}
+                  {monthlyComparativeData.map((item, idx) => {
+                    const monthWidth = 700 / 12;
+                    const groupX = 10 + idx * monthWidth;
+                    const colWidth = (monthWidth - 14) / 2;
+
+                    const hPaid = maxComparativeVal > 0 ? (item.totalPagos / maxComparativeVal) * 176 : 0;
+                    const hUnpaid = maxComparativeVal > 0 ? (item.totalNaoPagos / maxComparativeVal) * 176 : 0;
+
+                    const yPaid = 24 + 176 - hPaid;
+                    const yUnpaid = 24 + 176 - hUnpaid;
+
+                    const xPaid = groupX + 3;
+                    const xUnpaid = xPaid + colWidth + 4;
+
+                    const labelPaid = formatCompactK(item.totalPagos);
+                    const labelUnpaid = formatCompactK(item.totalNaoPagos);
+
+                    return (
+                      <g key={`comp-col-group-${idx}`} className="transition-all duration-300">
+                        {item.totalPagos > 0 && (
+                          <>
+                            <rect
+                              x={xPaid}
+                              y={yPaid}
+                              width={colWidth}
+                              height={hPaid}
+                              fill="#E5C294"
+                              rx="4"
+                              className="cursor-pointer hover:opacity-90"
+                              onMouseEnter={() => setHoveredComparativeBar({ monthIdx: idx, category: 'pagos' })}
+                              onMouseLeave={() => setHoveredComparativeBar(null)}
+                            />
+                            <text
+                              x={xPaid + colWidth / 2}
+                              y={Math.max(16, yPaid - 4)}
+                              textAnchor="middle"
+                              className="fill-[#18181B] text-[9px] font-bold"
+                            >
+                              {labelPaid}
+                            </text>
+                          </>
+                        )}
+
+                        {item.totalNaoPagos > 0 && (
+                          <>
+                            <rect
+                              x={xUnpaid}
+                              y={yUnpaid}
+                              width={colWidth}
+                              height={hUnpaid}
+                              fill="#9DC0F5"
+                              rx="4"
+                              className="cursor-pointer hover:opacity-90"
+                              onMouseEnter={() => setHoveredComparativeBar({ monthIdx: idx, category: 'naoPagos' })}
+                              onMouseLeave={() => setHoveredComparativeBar(null)}
+                            />
+                            <text
+                              x={xUnpaid + colWidth / 2}
+                              y={Math.max(16, yUnpaid - 4)}
+                              textAnchor="middle"
+                              className="fill-[#6B6D76] text-[9px] font-bold"
+                            >
+                              {labelUnpaid}
+                            </text>
+                          </>
+                        )}
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              {/* Rótulos do Eixo X */}
+              <div className="h-6 flex justify-between items-center text-[10px] font-bold text-[#6B6D76] pl-[10px] pr-[10px] pt-1">
+                {monthlyComparativeData.map((item, idx) => (
+                  <div
+                    key={`comp-x-label-${idx}`}
+                    style={{ width: `${700 / 12}px` }}
+                    className="text-center"
+                  >
+                    {item.name}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Tooltip */}
+            {hoveredComparativeBar !== null && monthlyComparativeData[hoveredComparativeBar.monthIdx] && (() => {
+              const item = monthlyComparativeData[hoveredComparativeBar.monthIdx];
+              const totalMonth = item.totalPagos + item.totalNaoPagos;
+              const pctPaid = totalMonth > 0 ? ((item.totalPagos / totalMonth) * 100).toFixed(0) : '0';
+
+              return (
+                <div
+                  className="absolute z-20 bg-[#18181B] text-white text-xs p-3 rounded-2xl shadow-xl border border-neutral-700 pointer-events-none"
+                  style={{
+                    left: '50%',
+                    top: '40%',
+                    transform: 'translate(-50%, -50%)'
+                  }}
+                >
+                  <p className="font-bold border-b border-neutral-700 pb-1 mb-2 text-center text-[11px] uppercase tracking-wider text-neutral-300">
+                    Mês: {item.name} / {comparativeChartYear}
+                  </p>
+                  <div className="space-y-1 min-w-[190px]">
+                    <div className="flex justify-between items-center gap-4 text-[11px]">
+                      <span className="text-[#E5C294] font-bold">Total Pagos:</span>
+                      <span className="font-bold text-white">{formatCurrency(item.totalPagos)}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-4 text-[11px]">
+                      <span className="text-[#9DC0F5] font-bold">Em Aberto:</span>
+                      <span className="font-bold text-white">{formatCurrency(item.totalNaoPagos)}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-4 border-t border-neutral-700 pt-1 mt-1 font-bold text-xs text-pastel-mint">
+                      <span>Taxa de Quitação:</span>
+                      <span>{pctPaid}%</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Rodapé Comparativo */}
+          <div className="mt-3 pt-2.5 border-t border-[#EFE8DE] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <span className="text-[11px] text-[#6B6D76]">
+              Pago no Ano: <strong className="text-[#18181B]">{formatCurrency(monthlyComparativeData.reduce((acc, m) => acc + m.totalPagos, 0))}</strong>
+            </span>
+            <div className="flex items-center gap-1 text-[#3B0764] font-bold text-[10px] bg-pastel-purple px-2.5 py-0.5 rounded-full border border-[#C196F4]">
+              <BarChart3 size={10} />
+              <span>Ano {comparativeChartYear}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* BLOCO DE CREDIÁRIOS — Luxury Pastel */}
+        <div className="bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[480px]">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+                <CreditCard size={16} />
+              </div>
+              <h3 className="font-bold text-base text-[#18181B]">
+                Crediários
+              </h3>
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              {/* Dropdown de Históricos */}
+              <select
+                value={selectedHistoricoFilter}
+                onChange={(e) => setSelectedHistoricoFilter(e.target.value)}
+                className="text-xs font-semibold px-3 py-1 rounded-full border border-[#EFE8DE] bg-white text-[#18181B] outline-none cursor-pointer hover:bg-[#FAF7F2]"
+              >
+                <option value="todos">Todos os Históricos</option>
+                {activeHistoricos.map(h => (
+                  <option key={h} value={h}>{h}</option>
+                ))}
+              </select>
+
+              {/* Seletor de Mês/Ano Popover (Crediários) */}
+              <div className="relative">
+                <button
+                  onClick={() => setIsCrediarioFilterOpen(prev => !prev)}
+                  className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold shadow-sm transition-all outline-none ${isCrediarioFilterOpen
+                      ? 'bg-[#18181B] text-white border-[#18181B]'
+                      : 'bg-white text-[#18181B] border-[#EFE8DE] hover:bg-[#FAF7F2]'
+                    }`}
+                >
+                  <Calendar size={12} className="text-[#6B6D76]" />
+                  <span>{crediarioFilterLabel}</span>
+                  <ChevronDown
+                    size={12}
+                    className={`text-[#6B6D76] transition-transform ${isCrediarioFilterOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {/* Popover Content */}
+                <AnimatePresence>
+                  {isCrediarioFilterOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40 cursor-default"
+                        onClick={() => setIsCrediarioFilterOpen(false)}
+                      />
+
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 mt-2 w-72 rounded-[24px] border border-[#EFE8DE] p-4 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 flex flex-col gap-3 bg-white"
+                      >
+                        {/* Year Selector Header */}
+                        <div className="flex items-center justify-between font-bold text-sm">
+                          <button
+                            onClick={() => setCrediarioFilterYear(prev => prev - 1)}
+                            className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] transition-all"
+                          >
+                            <ChevronLeft size={14} />
+                          </button>
+                          <span className="text-[#18181B]">{crediarioFilterYear}</span>
+                          <button
+                            onClick={() => setCrediarioFilterYear(prev => prev + 1)}
+                            className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] transition-all"
+                          >
+                            <ChevronRight size={14} />
+                          </button>
+                        </div>
+
+                        {/* 3x4 Month Grid */}
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {shortMonthNames.map((mShort, idx) => {
+                            const isSelected = activeCrediarioFilterMonth === idx && activeCrediarioFilterYear === crediarioFilterYear;
+                            return (
+                              <button
+                                key={mShort}
+                                onClick={() => {
+                                  const monthName = portugueseMonthNames[idx];
+                                  setSelectedCrediarioMonthYear(`${monthName}/${crediarioFilterYear}`);
+                                  setIsCrediarioFilterOpen(false);
+                                }}
+                                className={`py-1.5 rounded-full text-xs font-semibold transition-all ${isSelected
+                                    ? 'bg-[#18181B] text-white shadow-sm'
+                                    : 'text-[#18181B] hover:bg-[#FAF7F2]'
+                                  }`}
+                              >
+                                {mShort}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="border-t border-[#EFE8DE] my-0.5" />
+
+                        <button
+                          onClick={() => {
+                            setSelectedCrediarioMonthYear('');
+                            setIsCrediarioFilterOpen(false);
+                          }}
+                          className={`w-full py-2 rounded-full border text-xs font-bold text-center transition-all ${!selectedCrediarioMonthYear
+                              ? 'bg-[#18181B] text-white border-transparent'
+                              : 'border-[#EFE8DE] text-[#6B6D76] hover:bg-[#FAF7F2]'
+                            }`}
+                        >
+                          Todos os Períodos
+                        </button>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col pt-2">
+            <span className="text-[10px] text-[#6B6D76] font-bold uppercase tracking-wider">
+              {activeCrediarioFilterMonth === null && activeCrediarioFilterYear === null
+                ? 'Todos os Períodos'
+                : `Mês: ${portugueseMonthNames[currentMonthIndex]} / ${targetYearForCrediarios}`}
+            </span>
+            <div className="flex items-baseline gap-2 mt-1">
+              <h4 className="text-3xl font-extrabold text-[#18181B] tracking-tight">{formatCurrency(currentTotals.recebido)}</h4>
+              <span className="text-xs text-[#6B6D76] font-medium">
+                recebidos
+              </span>
+            </div>
+            {variationPercentage > 0 ? (
+              <span className="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-0.5">
+                ↑ {variationPercentage.toFixed(1)}% <span className="text-[#6B6D76] font-normal">em relação ao mês anterior</span>
+              </span>
+            ) : variationPercentage < 0 ? (
+              <span className="text-xs font-bold text-rose-700 flex items-center gap-1 mt-0.5">
+                ↓ {Math.abs(variationPercentage).toFixed(1)}% <span className="text-[#6B6D76] font-normal">em relação ao mês anterior</span>
+              </span>
+            ) : (
+              <span className="text-xs font-bold text-[#6B6D76] flex items-center gap-1 mt-0.5">
+                0.0% <span className="text-[#6B6D76] font-normal">em relação ao mês anterior</span>
+              </span>
+            )}
+          </div>
+
+          {/* Gauge Chart SVG — Luxury Pastel */}
+          <div className="relative flex justify-center items-center h-40 w-full my-1">
+            <svg
+              className="w-full h-full"
+              viewBox="0 0 220 140"
+            >
+              {/* Segmento 1 (Compras): Ocre/Dourado Pastel (#E5C294) */}
+              <g
+                className="cursor-pointer transition-all duration-200 hover:opacity-85"
+                onMouseEnter={() => handleGaugeMouseEnter('compras')}
+                onMouseMove={handleGaugeMouseMove}
+                onMouseLeave={handleGaugeMouseLeave}
+              >
+                <path
+                  d={getGaugeArcPath(110, 95, 80, 200, 132)}
+                  fill="none"
+                  stroke="#F5EDE4"
+                  strokeWidth="20"
+                  strokeLinecap="round"
+                />
+                {gaugeArcs.p1 > 0 && (
+                  <path
+                    d={getGaugeArcPath(110, 95, 80, 200, gaugeArcs.end1)}
+                    fill="none"
+                    stroke="#E5C294"
+                    strokeWidth="20"
+                    strokeLinecap="round"
+                  />
+                )}
+              </g>
+
+              {/* Segmento 2 (Consórcio): Azul Pastel (#9DC0F5) */}
+              <g
+                className="cursor-pointer transition-all duration-200 hover:opacity-85"
+                onMouseEnter={() => handleGaugeMouseEnter('consorcio')}
+                onMouseMove={handleGaugeMouseMove}
+                onMouseLeave={handleGaugeMouseLeave}
+              >
+                <path
+                  d={getGaugeArcPath(110, 95, 80, 124, 56)}
+                  fill="none"
+                  stroke="#F5EDE4"
+                  strokeWidth="20"
+                  strokeLinecap="round"
+                />
+                {gaugeArcs.p2 > 0 && (
+                  <path
+                    d={getGaugeArcPath(110, 95, 80, 124, gaugeArcs.end2)}
+                    fill="none"
+                    stroke="#9DC0F5"
+                    strokeWidth="20"
+                    strokeLinecap="round"
+                  />
+                )}
+              </g>
+
+              {/* Segmento 3 (Outros): Verde-Esmeralda Suave (#34D399) */}
+              <g
+                className="cursor-pointer transition-all duration-200 hover:opacity-85"
+                onMouseEnter={() => handleGaugeMouseEnter('outros')}
+                onMouseMove={handleGaugeMouseMove}
+                onMouseLeave={handleGaugeMouseLeave}
+              >
+                <path
+                  d={getGaugeArcPath(110, 95, 80, 48, -20)}
+                  fill="none"
+                  stroke="#F5EDE4"
+                  strokeWidth="20"
+                  strokeLinecap="round"
+                />
+                {gaugeArcs.p3 > 0 && (
+                  <path
+                    d={getGaugeArcPath(110, 95, 80, 48, gaugeArcs.end3)}
+                    fill="none"
+                    stroke="#34D399"
+                    strokeWidth="20"
+                    strokeLinecap="round"
+                  />
+                )}
+              </g>
+            </svg>
+            <div className="absolute flex flex-col items-center justify-center text-center top-[68%] -translate-y-1/2 pointer-events-none">
+              <span className="text-3xl font-extrabold text-[#18181B]">
+                {Math.round(fillingPercentage * 100)}%
+              </span>
+              <span className="text-[9px] text-[#6B6D76] font-bold uppercase tracking-wider">
+                Do total a receber
+              </span>
+            </div>
+
+            {/* Tooltip do Gauge */}
+            {hoveredGaugeSegment !== null && gaugeTooltipPos !== null && (() => {
+              let segmentData = null;
+              let segmentName = '';
+              let segmentColor = '#34D399';
+
+              if (hoveredGaugeSegment === 'compras') {
+                segmentData = crediariosGroupedByHistorico.find(g => {
+                  const h = g.historico.toUpperCase();
+                  return h.includes('COMPRAS') || h.includes('COMPRA');
+                });
+                segmentName = segmentData?.historico || 'Compras';
+                segmentColor = '#E5C294';
+              } else if (hoveredGaugeSegment === 'consorcio') {
+                segmentData = crediariosGroupedByHistorico.find(g => {
+                  const h = g.historico.toUpperCase();
+                  return h.includes('CONSORCIO') || h.includes('CONSÓRCIO');
+                });
+                segmentName = segmentData?.historico || '# DO CONSORCIO';
+                segmentColor = '#9DC0F5';
+              } else if (hoveredGaugeSegment === 'outros') {
+                segmentData = crediariosGroupedByHistorico.find(g => {
+                  const h = g.historico.toUpperCase();
+                  return !h.includes('COMPRAS') && !h.includes('COMPRA') && !h.includes('CONSORCIO') && !h.includes('CONSÓRCIO');
+                });
+                segmentName = segmentData?.historico || 'Outros Históricos';
+                segmentColor = '#34D399';
+              }
+
+              if (!segmentData) return null;
+
+              const totalSegment = segmentData.aReceber;
+              const divisorSegment = totalSegment > 0 ? totalSegment : 1;
+              const pctSegment = ((segmentData.recebido / divisorSegment) * 100).toFixed(0);
+
+              return (
+                <div
+                  className="absolute z-10 bg-[#18181B] text-white text-xs p-3 rounded-2xl shadow-xl border border-neutral-700 pointer-events-none transition-all duration-150"
+                  style={{
+                    left: `${gaugeTooltipPos.x}px`,
+                    top: `${gaugeTooltipPos.y}px`,
+                    transform: 'translate(-50%, -100%)',
+                    marginTop: '-12px'
+                  }}
+                >
+                  <p className="font-bold border-b border-neutral-700 pb-1 mb-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 text-neutral-300">
+                    <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: segmentColor }} />
+                    {segmentName}
+                  </p>
+                  <div className="space-y-1 min-w-[160px]">
+                    <div className="flex justify-between items-center gap-4 text-[11px]">
+                      <span className="text-neutral-400">Recebido:</span>
+                      <span className="font-bold text-white">{formatCurrency(segmentData.recebido)}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-4 text-[11px]">
+                      <span className="text-neutral-400">Total a Receber:</span>
+                      <span className="font-bold text-white">{formatCurrency(segmentData.aReceber)}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-4 border-t border-neutral-700 pt-1 mt-1 font-bold text-xs text-pastel-mint">
+                      <span>Progresso:</span>
+                      <span>{pctSegment}%</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div className="text-[11px] text-[#6B6D76] font-bold uppercase tracking-wider mb-1 flex justify-between">
+            <span>Total a Receber:</span>
+            <span className="text-[#18181B]">{formatCurrency(currentTotals.aReceber)}</span>
+          </div>
+
+          {/* Listagem agrupada por histórico */}
+          <div className="pt-2 border-t border-[#EFE8DE] space-y-1.5 overflow-y-auto max-h-[180px] pr-1">
+            {crediariosGroupedByHistorico.length === 0 ? (
+              <p className="text-xs text-[#6B6D76] font-medium text-center py-4">Nenhum histórico ativo este mês</p>
+            ) : (
+              crediariosGroupedByHistorico.map(g => {
+                const pct = g.aReceber > 0 ? (g.recebido / g.aReceber) * 100 : 0;
+                const isSelected = selectedHistoricoFilter === g.historico;
+
+                const hUpper = g.historico.toUpperCase();
+                let barColor = '#34D399';
+                if (hUpper.includes('COMPRAS') || hUpper.includes('COMPRA')) {
+                  barColor = '#E5C294';
+                } else if (hUpper.includes('CONSORCIO') || hUpper.includes('CONSÓRCIO')) {
+                  barColor = '#9DC0F5';
+                }
+
+                return (
+                  <button
+                    key={g.historico}
+                    onClick={() => setSelectedHistoricoFilter(isSelected ? 'todos' : g.historico)}
+                    className={`w-full text-left p-2 rounded-xl transition-all flex flex-col gap-1 ${isSelected
+                        ? 'bg-[#FAF7F2] border border-[#EFE8DE] shadow-sm'
+                        : 'hover:bg-[#FAF7F2]/60 border border-transparent'
+                      }`}
+                  >
+                    <div className="flex justify-between items-center text-[11px] font-bold text-[#6B6D76]">
+                      <span className="truncate max-w-[120px]" title={g.historico}>{g.historico}</span>
+                      <span className="text-[#18181B]">{formatCurrency(g.recebido)} / {formatCurrency(g.aReceber)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 w-full">
+                      <div className="flex-1 h-2 bg-[#F5EDE4] rounded-full overflow-hidden">
+                        <div
+                          style={{ width: `${pct}%`, backgroundColor: barColor }}
+                          className="h-full rounded-full transition-all duration-500"
+                        />
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-700 w-8 text-right">
+                        {Math.round(pct)}%
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* SEÇÃO LADO A LADO: TOP 10 CLIENTES + GRÁFICO COMPARATIVO MENSAL — Luxury Pastel */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        {/* SEÇÃO RANKING TOP 10 CLIENTES */}
+        <div className="lg:col-span-6 bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between transition-all duration-300 relative overflow-hidden">
+          {/* Header do Card */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#EFE8DE] pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+                <Trophy size={16} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-bold text-base text-[#18181B]">
+                    Top 10 Clientes
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-pastel-ochre text-[#451A03] font-bold text-[10px] border border-[#E5C294]">
+                    Ranking
+                  </span>
+                </div>
+                <p className="text-xs text-[#6B6D76] mt-0.5">
+                  Consórcio + Crediário acumulados.
+                </p>
+              </div>
+            </div>
+
+            {/* Filtros e Alternância de Métrica */}
+            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto text-xs font-semibold">
+              <div className="flex items-center bg-[#FAF7F2] p-1 rounded-full border border-[#EFE8DE]">
+                <button
+                  onClick={() => setRankingPeriod('geral')}
+                  className={`px-3 py-1 rounded-full transition-all text-[11px] font-bold ${rankingPeriod === 'geral'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
+                    }`}
+                >
+                  Geral
+                </button>
+                <button
+                  onClick={() => setRankingPeriod('ano')}
+                  className={`px-3 py-1 rounded-full transition-all text-[11px] font-bold ${rankingPeriod === 'ano'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
+                    }`}
+                >
+                  Ano ({chartYear})
+                </button>
+                <button
+                  onClick={() => setRankingPeriod('mes')}
+                  className={`px-3 py-1 rounded-full transition-all text-[11px] font-bold ${rankingPeriod === 'mes'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
+                    }`}
+                >
+                  Mês
+                </button>
+              </div>
+
+              <div className="flex items-center bg-[#FAF7F2] p-1 rounded-full border border-[#EFE8DE]">
+                <button
+                  onClick={() => setRankingMetric('pago')}
+                  className={`px-3 py-1 rounded-full transition-all text-[11px] font-bold ${rankingMetric === 'pago'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
+                    }`}
+                >
+                  Pago
+                </button>
+                <button
+                  onClick={() => setRankingMetric('contratado')}
+                  className={`px-3 py-1 rounded-full transition-all text-[11px] font-bold ${rankingMetric === 'contratado'
+                      ? 'bg-[#18181B] text-white shadow-sm'
+                      : 'text-[#6B6D76] hover:text-[#18181B]'
+                    }`}
+                >
+                  Total
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Legenda do Gráfico de Ranking */}
+          <div className="flex items-center justify-between pt-3 pb-1 text-xs font-semibold px-1">
+            <div className="flex items-center gap-3 text-xs">
+              <span className="text-[#6B6D76] font-bold uppercase tracking-wider text-[10px]">Volume:</span>
+              <div className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E5C294]" />
+                <span className="text-[#18181B] text-[11px]">Crediário</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#9DC0F5]" />
+                <span className="text-[#18181B] text-[11px]">Consórcio</span>
+              </div>
+            </div>
+
+            <span className="text-[11px] text-[#6B6D76] font-bold">
+              Top {top10Clientes.length}
+            </span>
+          </div>
+
+          {/* Lista de Ranking */}
+          <div className="space-y-2 mt-2">
+            {top10Clientes.length === 0 ? (
+              <div className="py-10 text-center space-y-1">
+                <Trophy size={30} className="mx-auto text-[#9E9FA8] opacity-40 mb-1" />
+                <p className="text-xs font-bold text-[#18181B]">Nenhum cliente registrado neste período</p>
+                <p className="text-[10px] text-[#6B6D76]">Alterne os filtros acima para visualizar outros períodos.</p>
+              </div>
+            ) : (
+              (() => {
+                const maxTotal = top10Clientes[0]?.totalGeral || 1;
+                const sumTop10 = top10Clientes.reduce((acc, c) => acc + c.totalGeral, 0);
+
+                return top10Clientes.map((item, idx) => {
+                  const rank = idx + 1;
+                  const pctOfTop10 = sumTop10 > 0 ? ((item.totalGeral / sumTop10) * 100).toFixed(1) : '0';
+
+                  const isTop1 = rank === 1;
+                  const isTop2 = rank === 2;
+                  const isTop3 = rank === 3;
+
+                  return (
+                    <motion.div
+                      key={item.clienteId}
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.2, delay: idx * 0.02 }}
+                      className={`p-2.5 rounded-[18px] border transition-all duration-200 ${isTop1
+                          ? 'bg-pastel-ochre/40 border-[#E5C294]'
+                          : isTop2
+                            ? 'bg-pastel-blue/30 border-[#9DC0F5]'
+                            : isTop3
+                              ? 'bg-pastel-peach/30 border-[#ED9781]'
+                              : 'border-[#EFE8DE] bg-[#FAF7F2]/40 hover:bg-[#FAF7F2]'
+                        }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        {/* Posição + Nome */}
+                        <div className="flex items-center gap-2 min-w-[180px] max-w-[240px]">
+                          <div className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bg-white border border-[#EFE8DE]">
+                            {isTop1 ? '🥇' : isTop2 ? '🥈' : isTop3 ? '🥉' : `#${rank}`}
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-xs truncate leading-tight text-[#18181B]" title={item.nome}>
+                              {item.nome}
+                            </p>
+                            <p className="text-[10px] text-[#6B6D76] mt-0.5 flex items-center gap-1">
+                              <span>{pctOfTop10}%</span>
+                              {item.celular && (
+                                <>
+                                  <span className="text-[#9E9FA8]">•</span>
+                                  <a
+                                    href={getWhatsAppLink(item.celular)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-emerald-700 hover:underline font-bold flex items-center gap-0.5"
+                                  >
+                                    <Phone size={9} />
+                                    <span>Whats</span>
+                                  </a>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Barra de Progresso */}
+                        <div className="flex-1 space-y-1">
+                          <div className="h-2.5 bg-white rounded-full overflow-hidden flex border border-[#EFE8DE]">
+                            {item.totalCrediario > 0 && (
+                              <div
+                                style={{ width: `${(item.totalCrediario / maxTotal) * 100}%` }}
+                                className="h-full bg-[#E5C294] rounded-l-full"
+                              />
+                            )}
+                            {item.totalConsorcio > 0 && (
+                              <div
+                                style={{ width: `${(item.totalConsorcio / maxTotal) * 100}%` }}
+                                className={`h-full bg-[#9DC0F5] ${item.totalCrediario === 0 ? 'rounded-l-full' : ''} rounded-r-full`}
+                              />
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Valor Total */}
+                        <div className="text-right min-w-[90px] self-end sm:self-center">
+                          <span className="text-xs font-bold tracking-tight text-[#18181B]">
+                            {formatCurrency(item.totalGeral)}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                });
+              })()
+            )}
+          </div>
+
+          {/* Rodapé do Ranking */}
+          {top10Clientes.length > 0 && (
+            <div className="mt-3 pt-2.5 border-t border-[#EFE8DE] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+              <span className="text-[11px] text-[#6B6D76]">
+                Total Top 10: <strong className="text-[#18181B]">{formatCurrency(top10Clientes.reduce((acc, c) => acc + c.totalGeral, 0))}</strong>
+              </span>
+
+              <div className="flex items-center gap-1 text-[#451A03] font-bold text-[10px] bg-pastel-ochre px-2.5 py-0.5 rounded-full border border-[#E5C294]">
+                <Trophy size={10} />
+                <span>#1 {top10Clientes[0].nome}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* SEÇÃO GRUPOS DE CONSÓRCIOS */}
+        <div className="lg:col-span-6 bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[480px]">
           <div className="space-y-4 flex-1 flex flex-col justify-between">
             {/* Header */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <TrendingUp size={18} className={A.textMuted} />
-                <h3 className={`font-bold text-lg ${A.textPrimary}`}>
-                  Grupos de Consórcios
-                </h3>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center flex-shrink-0">
+                  <TrendingUp size={16} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-[#18181B]">
+                    Grupos de Consórcios
+                  </h3>
+                  <p className="text-xs text-[#6B6D76]">
+                    Comparativo de parcelas pagas vs a receber por grupo.
+                  </p>
+                </div>
               </div>
+
               {/* Seletor de Mês/Ano Popover (Grupos) */}
               <div className="relative">
                 {/* Trigger Button */}
                 <button
                   onClick={() => setIsGroupFilterOpen(prev => !prev)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-brand-purple outline-none ${
-                    isGroupFilterOpen
-                      ? 'bg-slate-900 text-white border-slate-800 dark:bg-slate-850'
-                      : `${A.card} ${A.textPrimary} ${A.border} hover:bg-slate-50 dark:hover:bg-slate-700`
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm transition-all outline-none ${isGroupFilterOpen
+                      ? 'bg-[#18181B] text-white border-[#18181B]'
+                      : 'bg-white text-[#18181B] border-[#EFE8DE] hover:bg-[#FAF7F2]'
+                    }`}
                 >
-                  <Calendar size={13} className="text-slate-400" />
+                  <Calendar size={13} className="text-[#6B6D76]" />
                   <span>{groupFilterLabel}</span>
                   <ChevronDown
                     size={13}
-                    className={`text-slate-400 transition-transform ${isGroupFilterOpen ? 'rotate-180' : ''}`}
+                    className={`text-[#6B6D76] transition-transform ${isGroupFilterOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
@@ -1620,41 +2549,37 @@ const DashboardTab: React.FC = () => {
                 <AnimatePresence>
                   {isGroupFilterOpen && (
                     <>
-                      {/* Backdrop */}
                       <div
                         className="fixed inset-0 z-40 cursor-default"
                         onClick={() => setIsGroupFilterOpen(false)}
                       />
-                      
-                      {/* Popover Card */}
+
                       <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
                         transition={{ duration: 0.15 }}
-                        className={`absolute right-0 mt-2 w-72 rounded-[24px] border p-4 shadow-xl z-50 flex flex-col gap-4 ${
-                          A.card
-                        } ${A.border}`}
+                        className="absolute right-0 mt-2 w-72 rounded-[24px] border border-[#EFE8DE] p-4 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 flex flex-col gap-3 bg-white"
                       >
                         {/* Year Selector Header */}
                         <div className="flex items-center justify-between font-bold text-sm">
                           <button
                             onClick={() => setGroupFilterYear(prev => prev - 1)}
-                            className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} transition-all`}
+                            className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] transition-all"
                           >
                             <ChevronLeft size={14} />
                           </button>
-                          <span className={A.textPrimary}>{groupFilterYear}</span>
+                          <span className="text-[#18181B]">{groupFilterYear}</span>
                           <button
                             onClick={() => setGroupFilterYear(prev => prev + 1)}
-                            className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} transition-all`}
+                            className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] transition-all"
                           >
                             <ChevronRight size={14} />
                           </button>
                         </div>
 
                         {/* 3x4 Month Grid */}
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-3 gap-1.5">
                           {shortMonthNames.map((mShort, idx) => {
                             const isSelected = activeGroupFilterMonth === idx && activeGroupFilterYear === groupFilterYear;
                             return (
@@ -1665,11 +2590,10 @@ const DashboardTab: React.FC = () => {
                                   setSelectedGroupMonthYear(`${monthName}/${groupFilterYear}`);
                                   setIsGroupFilterOpen(false);
                                 }}
-                                className={`py-2 rounded-xl text-xs font-semibold transition-all ${
-                                  isSelected
-                                    ? 'bg-[#7C3AED] text-white shadow-md shadow-brand-purple/20'
-                                    : `${A.textPrimary} ${A.bgHover}`
-                                }`}
+                                className={`py-1.5 rounded-full text-xs font-semibold transition-all ${isSelected
+                                    ? 'bg-[#18181B] text-white shadow-sm'
+                                    : 'text-[#18181B] hover:bg-[#FAF7F2]'
+                                  }`}
                               >
                                 {mShort}
                               </button>
@@ -1677,20 +2601,17 @@ const DashboardTab: React.FC = () => {
                           })}
                         </div>
 
-                        {/* Divider */}
-                        <div className="border-t border-slate-100 dark:border-slate-800/80 my-1" />
+                        <div className="border-t border-[#EFE8DE] my-0.5" />
 
-                        {/* Todos os Períodos Button */}
                         <button
                           onClick={() => {
                             setSelectedGroupMonthYear('');
                             setIsGroupFilterOpen(false);
                           }}
-                          className={`w-full py-2.5 rounded-xl border border-dashed text-xs font-bold text-center transition-all ${
-                            !selectedGroupMonthYear
-                              ? 'bg-[#7C3AED] text-white border-transparent'
-                              : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                          }`}
+                          className={`w-full py-2 rounded-full border text-xs font-bold text-center transition-all ${!selectedGroupMonthYear
+                              ? 'bg-[#18181B] text-white border-transparent'
+                              : 'border-[#EFE8DE] text-[#6B6D76] hover:bg-[#FAF7F2]'
+                            }`}
                         >
                           Todos os Períodos
                         </button>
@@ -1720,34 +2641,34 @@ const DashboardTab: React.FC = () => {
                           <span className="truncate max-w-[280px]" title={g.name}>{g.name}</span>
                           <span className={A.textPrimary}>{formatCurrency(totalG)}</span>
                         </div>
-                        
+
                         <div className="space-y-1.5">
                           {/* Bar 1: Pagos */}
                           <div className="flex items-center gap-3">
-                            <span className="w-20 text-xs text-[#7C3AED] font-bold truncate">Pago</span>
-                            <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <span className="w-20 text-xs text-[#451A03] font-bold truncate">Pago</span>
+                            <div className="flex-1 h-3 bg-transparent border border-[#EFE8DE] rounded-full overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
                                 animate={{ width: `${totalG > 0 ? (g.paid / maxGroupVal) * 100 : 0}%` }}
                                 transition={{ duration: 0.8 }}
-                                className="h-full rounded-full bg-gradient-to-r from-purple-500 to-purple-600"
+                                className="h-full rounded-full bg-[#E5C294]"
                               />
                             </div>
-                            <span className="w-24 text-right text-xs text-slate-400 font-bold">{formatCurrency(g.paid)}</span>
+                            <span className="w-24 text-right text-xs text-[#6B6D76] font-bold">{formatCurrency(g.paid)}</span>
                           </div>
 
                           {/* Bar 2: A Receber */}
                           <div className="flex items-center gap-3">
-                            <span className="w-20 text-xs text-[#06B6D4] font-bold truncate">A Receber</span>
-                            <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <span className="w-20 text-xs text-[#082F49] font-bold truncate">A Receber</span>
+                            <div className="flex-1 h-3 bg-transparent border border-[#EFE8DE] rounded-full overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
                                 animate={{ width: `${totalG > 0 ? (g.pending / maxGroupVal) * 100 : 0}%` }}
                                 transition={{ duration: 0.8 }}
-                                className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-cyan-500"
+                                className="h-full rounded-full bg-[#9DC0F5]"
                               />
                             </div>
-                            <span className="w-24 text-right text-xs text-slate-400 font-bold">{formatCurrency(g.pending)}</span>
+                            <span className="w-24 text-right text-xs text-[#6B6D76] font-bold">{formatCurrency(g.pending)}</span>
                           </div>
                         </div>
                       </div>
@@ -1758,23 +2679,23 @@ const DashboardTab: React.FC = () => {
             </div>
 
             {/* Footer Summary */}
-            <div className="border-t border-slate-100 dark:border-slate-800/80 pt-3 flex flex-col gap-2 mt-2">
-              <div className="flex justify-between items-center text-[18px] font-bold">
-                <span className="text-[#6D28D9] dark:text-[#a78bfa] font-bold">Total Pago:</span>
-                <span className="text-slate-900 dark:text-white font-extrabold">
+            <div className="border-t border-[#EFE8DE] pt-3 flex flex-col gap-2 mt-2">
+              <div className="flex justify-between items-center text-sm font-bold">
+                <span className="text-[#451A03] font-bold">Total Pago:</span>
+                <span className="text-[#18181B] font-extrabold">
                   {formatCurrency(groupComparisonList.reduce((acc, curr) => acc + curr.paid, 0))}
                 </span>
               </div>
-              <div className="flex justify-between items-center text-[18px] font-bold">
-                <span className="text-[#0E7490] dark:text-[#22D3EE] font-bold">Total a Receber:</span>
-                <span className="text-slate-900 dark:text-white font-extrabold">
+              <div className="flex justify-between items-center text-sm font-bold">
+                <span className="text-[#082F49] font-bold">Total a Receber:</span>
+                <span className="text-[#18181B] font-extrabold">
                   {formatCurrency(groupComparisonList.reduce((acc, curr) => acc + curr.pending, 0))}
                 </span>
               </div>
-              <div className="border-t border-dashed border-slate-100 dark:border-slate-800/40 my-1" />
-              <div className="flex justify-between items-center text-[20px] font-bold">
-                <span className="text-slate-800 dark:text-slate-200 font-bold">Total Projetado:</span>
-                <span className="text-slate-900 dark:text-[#a78bfa] font-extrabold">
+              <div className="border-t border-dashed border-[#EFE8DE] my-1" />
+              <div className="flex justify-between items-center text-base font-bold">
+                <span className="text-[#6B6D76] font-bold">Total Projetado:</span>
+                <span className="text-[#18181B] font-extrabold">
                   {formatCurrency(groupComparisonList.reduce((acc, curr) => acc + curr.paid + curr.pending, 0))}
                 </span>
               </div>
@@ -1782,925 +2703,6 @@ const DashboardTab: React.FC = () => {
           </div>
         </div>
 
-        <div className={`border ${A.card} rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[480px]`}>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <TrendingUp size={18} className={A.textMuted} />
-              <h3 className={`font-bold text-lg ${A.textPrimary}`}>
-                Crediários
-              </h3>
-            </div>
-            <div className="flex flex-col items-end gap-2">
-              {/* Dropdown de Históricos */}
-              <select
-                value={selectedHistoricoFilter}
-                onChange={(e) => setSelectedHistoricoFilter(e.target.value)}
-                className={`text-xs font-bold px-2.5 py-1.5 rounded-xl border outline-none cursor-pointer ${A.card} ${A.textPrimary} ${A.border} hover:bg-slate-50 dark:hover:bg-slate-800`}
-              >
-                <option value="todos">Todos</option>
-                {activeHistoricos.map(h => (
-                  <option key={h} value={h}>{h}</option>
-                ))}
-              </select>
-
-              {/* Seletor de Mês/Ano Popover (Crediários) */}
-              <div className="relative">
-                {/* Trigger Button */}
-                <button
-                  onClick={() => setIsCrediarioFilterOpen(prev => !prev)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-brand-purple outline-none ${
-                    isCrediarioFilterOpen
-                      ? 'bg-slate-900 text-white border-slate-800 dark:bg-slate-850'
-                      : `${A.card} ${A.textPrimary} ${A.border} hover:bg-slate-50 dark:hover:bg-slate-700`
-                  }`}
-                >
-                  <Calendar size={13} className="text-slate-400" />
-                  <span>{crediarioFilterLabel}</span>
-                  <ChevronDown
-                    size={13}
-                    className={`text-slate-400 transition-transform ${isCrediarioFilterOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
-
-                {/* Popover Content */}
-                <AnimatePresence>
-                  {isCrediarioFilterOpen && (
-                    <>
-                      {/* Backdrop */}
-                      <div
-                        className="fixed inset-0 z-40 cursor-default"
-                        onClick={() => setIsCrediarioFilterOpen(false)}
-                      />
-                      
-                      {/* Popover Card */}
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.15 }}
-                        className={`absolute right-0 mt-2 w-72 rounded-[24px] border p-4 shadow-xl z-50 flex flex-col gap-4 ${
-                          A.card
-                        } ${A.border}`}
-                      >
-                        {/* Year Selector Header */}
-                        <div className="flex items-center justify-between font-bold text-sm">
-                          <button
-                            onClick={() => setCrediarioFilterYear(prev => prev - 1)}
-                            className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} transition-all`}
-                          >
-                            <ChevronLeft size={14} />
-                          </button>
-                          <span className={A.textPrimary}>{crediarioFilterYear}</span>
-                          <button
-                            onClick={() => setCrediarioFilterYear(prev => prev + 1)}
-                            className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} transition-all`}
-                          >
-                            <ChevronRight size={14} />
-                          </button>
-                        </div>
-
-                        {/* 3x4 Month Grid */}
-                        <div className="grid grid-cols-3 gap-2">
-                          {shortMonthNames.map((mShort, idx) => {
-                            const isSelected = activeCrediarioFilterMonth === idx && activeCrediarioFilterYear === crediarioFilterYear;
-                            return (
-                              <button
-                                key={mShort}
-                                onClick={() => {
-                                  const monthName = portugueseMonthNames[idx];
-                                  setSelectedCrediarioMonthYear(`${monthName}/${crediarioFilterYear}`);
-                                  setIsCrediarioFilterOpen(false);
-                                }}
-                                className={`py-2 rounded-xl text-xs font-semibold transition-all ${
-                                  isSelected
-                                    ? 'bg-[#7C3AED] text-white shadow-md shadow-brand-purple/20'
-                                    : `${A.textPrimary} ${A.bgHover}`
-                                }`}
-                              >
-                                {mShort}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* Divider */}
-                        <div className="border-t border-slate-100 dark:border-slate-800/80 my-1" />
-
-                        {/* Todos os Períodos Button */}
-                        <button
-                          onClick={() => {
-                            setSelectedCrediarioMonthYear('');
-                            setIsCrediarioFilterOpen(false);
-                          }}
-                          className={`w-full py-2.5 rounded-xl border border-dashed text-xs font-bold text-center transition-all ${
-                            !selectedCrediarioMonthYear
-                              ? 'bg-[#7C3AED] text-white border-transparent'
-                              : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                          }`}
-                        >
-                          Todos os Períodos
-                        </button>
-                      </motion.div>
-                    </>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-col pt-2">
-            <span className={`text-xs text-slate-400 font-bold uppercase tracking-wider`}>
-              {activeCrediarioFilterMonth === null && activeCrediarioFilterYear === null
-                ? 'Todos os Períodos'
-                : `Mês Atual: ${portugueseMonthNames[currentMonthIndex]} / ${targetYearForCrediarios}`}
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <h4 className={`text-3xl font-black ${A.textPrimary}`}>{formatCurrency(currentTotals.recebido)}</h4>
-              <span className="text-xs text-slate-400 font-semibold">
-                recebidos
-              </span>
-            </div>
-            {variationPercentage > 0 ? (
-              <span className="text-xs font-bold text-emerald-500 flex items-center gap-1 mt-0.5">
-                ↑ {variationPercentage.toFixed(1)}% <span className="text-slate-400 font-medium normal-case">em relação ao mês passado</span>
-              </span>
-            ) : variationPercentage < 0 ? (
-              <span className="text-xs font-bold text-rose-500 flex items-center gap-1 mt-0.5">
-                ↓ {Math.abs(variationPercentage).toFixed(1)}% <span className="text-slate-400 font-medium normal-case">em relação ao mês passado</span>
-              </span>
-            ) : (
-              <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mt-0.5">
-                0.0% <span className="text-slate-400 font-medium normal-case">em relação ao mês passado</span>
-              </span>
-            )}
-          </div>
-          
-          {/* Gauge Chart SVG */}
-          <div className="relative flex justify-center items-center h-40 w-full">
-            <svg
-              className="w-full h-full"
-              viewBox="0 0 220 140"
-            >
-              {/* Segmento 1 (Compras): Roxo (#7C3AED) */}
-              <g
-                className="cursor-pointer transition-all duration-200 hover:opacity-85"
-                onMouseEnter={() => handleGaugeMouseEnter('compras')}
-                onMouseMove={handleGaugeMouseMove}
-                onMouseLeave={handleGaugeMouseLeave}
-              >
-                {/* Segmento 1 de fundo */}
-                <path
-                  d={getGaugeArcPath(110, 95, 80, 200, 132)}
-                  fill="none"
-                  stroke={A.textPrimary === 'text-slate-100' ? '#1E293B' : '#F1F5F9'}
-                  strokeWidth="21"
-                  strokeLinecap="round"
-                />
-                {/* Segmento 1 ativo */}
-                {gaugeArcs.p1 > 0 && (
-                  <path
-                    d={getGaugeArcPath(110, 95, 80, 200, gaugeArcs.end1)}
-                    fill="none"
-                    stroke="#7C3AED"
-                    strokeWidth="21"
-                    strokeLinecap="round"
-                  />
-                )}
-              </g>
-
-              {/* Segmento 2 (Consórcio): Azul-Turquesa (#06B6D4) */}
-              <g
-                className="cursor-pointer transition-all duration-200 hover:opacity-85"
-                onMouseEnter={() => handleGaugeMouseEnter('consorcio')}
-                onMouseMove={handleGaugeMouseMove}
-                onMouseLeave={handleGaugeMouseLeave}
-              >
-                {/* Segmento 2 de fundo */}
-                <path
-                  d={getGaugeArcPath(110, 95, 80, 124, 56)}
-                  fill="none"
-                  stroke={A.textPrimary === 'text-slate-100' ? '#1E293B' : '#F1F5F9'}
-                  strokeWidth="21"
-                  strokeLinecap="round"
-                />
-                {/* Segmento 2 ativo */}
-                {gaugeArcs.p2 > 0 && (
-                  <path
-                    d={getGaugeArcPath(110, 95, 80, 124, gaugeArcs.end2)}
-                    fill="none"
-                    stroke="#06B6D4"
-                    strokeWidth="21"
-                    strokeLinecap="round"
-                  />
-                )}
-              </g>
-
-              {/* Segmento 3 (Outros): Verde-Lima (#C0F62C) */}
-              <g
-                className="cursor-pointer transition-all duration-200 hover:opacity-85"
-                onMouseEnter={() => handleGaugeMouseEnter('outros')}
-                onMouseMove={handleGaugeMouseMove}
-                onMouseLeave={handleGaugeMouseLeave}
-              >
-                {/* Segmento 3 de fundo */}
-                <path
-                  d={getGaugeArcPath(110, 95, 80, 48, -20)}
-                  fill="none"
-                  stroke={A.textPrimary === 'text-slate-100' ? '#1E293B' : '#F1F5F9'}
-                  strokeWidth="21"
-                  strokeLinecap="round"
-                />
-                {/* Segmento 3 ativo */}
-                {gaugeArcs.p3 > 0 && (
-                  <path
-                    d={getGaugeArcPath(110, 95, 80, 48, gaugeArcs.end3)}
-                    fill="none"
-                    stroke="#C0F62C"
-                    strokeWidth="21"
-                    strokeLinecap="round"
-                  />
-                )}
-              </g>
-            </svg>
-            <div className="absolute flex flex-col items-center justify-center text-center top-[68%] -translate-y-1/2 pointer-events-none">
-              <span className={`text-3xl font-black ${A.textPrimary}`}>
-                {Math.round(fillingPercentage * 100)}%
-              </span>
-              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
-                Do total a receber
-              </span>
-            </div>
-
-            {/* Tooltip Customizado para o Gauge */}
-            {hoveredGaugeSegment !== null && gaugeTooltipPos !== null && (() => {
-              let segmentData = null;
-              let segmentName = '';
-              let segmentColor = '#C0F62C';
-
-              if (hoveredGaugeSegment === 'compras') {
-                segmentData = crediariosGroupedByHistorico.find(g => {
-                  const h = g.historico.toUpperCase();
-                  return h.includes('COMPRAS') || h.includes('COMPRA');
-                });
-                segmentName = segmentData?.historico || 'Compras';
-                segmentColor = '#7C3AED';
-              } else if (hoveredGaugeSegment === 'consorcio') {
-                segmentData = crediariosGroupedByHistorico.find(g => {
-                  const h = g.historico.toUpperCase();
-                  return h.includes('CONSORCIO') || h.includes('CONSÓRCIO');
-                });
-                segmentName = segmentData?.historico || '# DO CONSORCIO';
-                segmentColor = '#06B6D4';
-              } else if (hoveredGaugeSegment === 'outros') {
-                segmentData = crediariosGroupedByHistorico.find(g => {
-                  const h = g.historico.toUpperCase();
-                  return !h.includes('COMPRAS') && !h.includes('COMPRA') && !h.includes('CONSORCIO') && !h.includes('CONSÓRCIO');
-                });
-                segmentName = segmentData?.historico || 'Outros Históricos';
-                segmentColor = '#C0F62C';
-              }
-
-              if (!segmentData) return null;
-
-              const totalSegment = segmentData.aReceber;
-              const divisorSegment = totalSegment > 0 ? totalSegment : 1;
-              const pctSegment = ((segmentData.recebido / divisorSegment) * 100).toFixed(0);
-
-              return (
-                <div
-                  className="absolute z-10 bg-slate-900/95 text-white text-xs p-3.5 rounded-2xl shadow-xl border border-slate-700 pointer-events-none transition-all duration-150 backdrop-blur-sm"
-                  style={{
-                    left: `${gaugeTooltipPos.x}px`,
-                    top: `${gaugeTooltipPos.y}px`,
-                    transform: 'translate(-50%, -100%)',
-                    marginTop: '-12px'
-                  }}
-                >
-                  <p className="font-bold border-b border-slate-700 pb-1 mb-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 text-slate-300">
-                    <span className="w-2.5 h-2.5 rounded-full inline-block animate-pulse" style={{ backgroundColor: segmentColor }} />
-                    {segmentName}
-                  </p>
-                  <div className="space-y-1.5 min-w-[170px]">
-                    <div className="flex justify-between items-center gap-4">
-                      <span className="text-slate-300">Recebido:</span>
-                      <span className="font-semibold text-slate-100">{formatCurrency(segmentData.recebido)}</span>
-                    </div>
-                    <div className="flex justify-between items-center gap-4">
-                      <span className="text-slate-300">Total a Receber:</span>
-                      <span className="font-semibold text-slate-100">{formatCurrency(segmentData.aReceber)}</span>
-                    </div>
-                    <div className="flex justify-between items-center gap-4 border-t border-slate-700/60 pt-1.5 mt-1.5 font-bold text-[13px] text-brand-lime">
-                      <span className="text-white">Progresso:</span>
-                      <span>{pctSegment}%</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
-          <div className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1 flex justify-between">
-            <span>Total a Receber:</span>
-            <span className={A.textPrimary}>{formatCurrency(currentTotals.aReceber)}</span>
-          </div>
-
-          {/* Listagem agrupada por histórico */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2 overflow-y-auto max-h-[180px] pr-1">
-            {crediariosGroupedByHistorico.length === 0 ? (
-              <p className="text-xs text-slate-400 font-semibold text-center py-4">Nenhum histórico ativo este mês</p>
-            ) : (
-              crediariosGroupedByHistorico.map(g => {
-                const pct = g.aReceber > 0 ? (g.recebido / g.aReceber) * 100 : 0;
-                const isSelected = selectedHistoricoFilter === g.historico;
-
-                // Determina a cor com base no histórico para corresponder às cores exatas do gráfico de rosca (gauge)
-                const hUpper = g.historico.toUpperCase();
-                let barColor = '#C0F62C'; // Verde-Lima (Outros)
-                if (hUpper.includes('COMPRAS') || hUpper.includes('COMPRA')) {
-                  barColor = '#7C3AED'; // Roxo (Compras)
-                } else if (hUpper.includes('CONSORCIO') || hUpper.includes('CONSÓRCIO')) {
-                  barColor = '#06B6D4'; // Azul-Turquesa (Do Consórcio)
-                }
-
-                return (
-                  <button
-                    key={g.historico}
-                    onClick={() => setSelectedHistoricoFilter(isSelected ? 'todos' : g.historico)}
-                    className={`w-full text-left p-2 rounded-xl transition-all flex flex-col gap-1 ${
-                      isSelected 
-                        ? 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm' 
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 border border-transparent'
-                    }`}
-                  >
-                    <div className="flex justify-between items-center text-xs font-bold text-slate-500 dark:text-slate-400">
-                      <span className="truncate max-w-[120px]" title={g.historico}>{g.historico}</span>
-                      <span className={`${A.textPrimary}`}>{formatCurrency(g.recebido)} / {formatCurrency(g.aReceber)}</span>
-                    </div>
-                    <div className="flex items-center gap-2 w-full">
-                      <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/40 dark:border-slate-700/40">
-                        <div
-                          style={{ width: `${pct}%`, backgroundColor: barColor }}
-                          className="h-full rounded-full transition-all duration-500"
-                        />
-                      </div>
-                      <span className="text-xs font-bold text-emerald-500 w-8 text-right">
-                        {Math.round(pct)}%
-                      </span>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* SEÇÃO LADO A LADO: TOP 10 CLIENTES + GRÁFICO COMPARATIVO MENSAL */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* SEÇÃO RANKING TOP 10 CLIENTES (Crediário + Consórcio) */}
-        <div className={`lg:col-span-6 border ${A.card} rounded-[24px] p-6 shadow-sm flex flex-col justify-between transition-all duration-300 relative overflow-hidden`}>
-          {/* Header do Card */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className={`font-black text-xl tracking-tight ${A.textPrimary}`}>
-                  Top 10 Clientes
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold text-[11px] border border-amber-500/20 uppercase tracking-wider">
-                  Crediário + Consórcio
-                </span>
-              </div>
-              <p className={`text-xs ${A.textMuted} mt-0.5`}>
-                Ranking dos melhores clientes acumulados.
-              </p>
-            </div>
-
-            {/* Filtros e Alternância de Métrica */}
-            <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto text-xs font-semibold">
-              {/* Seletor de Período */}
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
-                <button
-                  onClick={() => setRankingPeriod('geral')}
-                  className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold ${
-                    rankingPeriod === 'geral'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  Geral
-                </button>
-                <button
-                  onClick={() => setRankingPeriod('ano')}
-                  className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold ${
-                    rankingPeriod === 'ano'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  Ano ({chartYear})
-                </button>
-                <button
-                  onClick={() => setRankingPeriod('mes')}
-                  className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold ${
-                    rankingPeriod === 'mes'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  Mês Atual
-                </button>
-              </div>
-
-              {/* Alternância de Métrica: Pago vs Contratado */}
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
-                <button
-                  onClick={() => setRankingMetric('pago')}
-                  className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold flex items-center gap-1.5 ${
-                    rankingMetric === 'pago'
-                      ? 'bg-[#7C3AED] text-white shadow-md shadow-brand-purple/20'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                  title="Total efetivamente pago em Crediários + Consórcios"
-                >
-                  <Check size={12} />
-                  <span>Total Pago</span>
-                </button>
-                <button
-                  onClick={() => setRankingMetric('contratado')}
-                  className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold flex items-center gap-1.5 ${
-                    rankingMetric === 'contratado'
-                      ? 'bg-[#7C3AED] text-white shadow-md shadow-brand-purple/20'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                  title="Total contratado (soma de compras e cotas)"
-                >
-                  <DollarSign size={12} />
-                  <span>Total Compras</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Legenda do Gráfico de Ranking */}
-          <div className="flex items-center justify-between pt-4 pb-2 text-xs font-semibold px-1">
-            <div className="flex items-center gap-4 text-xs">
-              <span className="text-slate-400 font-bold uppercase tracking-wider">Volume:</span>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-gradient-to-r from-purple-500 to-purple-600 inline-block" />
-                <span className={A.textPrimary}>Crediário</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-gradient-to-r from-cyan-400 to-cyan-500 inline-block" />
-                <span className={A.textPrimary}>Consórcio</span>
-              </div>
-            </div>
-
-            <span className="text-[11px] text-slate-400 font-bold hidden sm:inline">
-              Top {top10Clientes.length}
-            </span>
-          </div>
-
-          {/* Lista de Ranking */}
-          <div className="space-y-3.5 mt-2">
-            {top10Clientes.length === 0 ? (
-              <div className="py-12 text-center space-y-2">
-                <Trophy size={36} className="mx-auto text-slate-300 dark:text-slate-600 opacity-40 animate-pulse" />
-                <p className={`text-sm font-bold ${A.textPrimary}`}>Nenhum cliente registrado neste período</p>
-                <p className={`text-xs ${A.textMuted}`}>Alterne os filtros para visualizar o ranking de outros períodos.</p>
-              </div>
-            ) : (
-              (() => {
-                const maxTotal = top10Clientes[0]?.totalGeral || 1;
-                const sumTop10 = top10Clientes.reduce((acc, c) => acc + c.totalGeral, 0);
-
-                return top10Clientes.map((item, idx) => {
-                  const rank = idx + 1;
-                  const pctOfMax = (item.totalGeral / maxTotal) * 100;
-                  const pctOfTop10 = sumTop10 > 0 ? ((item.totalGeral / sumTop10) * 100).toFixed(1) : '0';
-                  
-                  const pctCrediario = item.totalGeral > 0 ? (item.totalCrediario / item.totalGeral) * 100 : 0;
-                  const pctConsorcio = item.totalGeral > 0 ? (item.totalConsorcio / item.totalGeral) * 100 : 0;
-
-                  // Estilos por posição no pódio
-                  const isTop1 = rank === 1;
-                  const isTop2 = rank === 2;
-                  const isTop3 = rank === 3;
-
-                  return (
-                    <motion.div
-                      key={item.clienteId}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3, delay: idx * 0.04 }}
-                      onMouseEnter={() => setHoveredRankingIndex(idx)}
-                      onMouseLeave={() => setHoveredRankingIndex(null)}
-                      className={`relative p-3 rounded-2xl border transition-all duration-200 ${
-                        isTop1
-                          ? 'bg-gradient-to-r from-amber-500/5 via-purple-500/5 to-transparent border-amber-500/30 shadow-md shadow-amber-500/5'
-                          : isTop2
-                          ? 'bg-slate-50/50 dark:bg-slate-900/30 border-slate-300/50 dark:border-slate-700/60'
-                          : isTop3
-                          ? 'bg-amber-900/5 dark:bg-amber-950/10 border-amber-700/20'
-                          : `border-transparent hover:bg-slate-50/60 dark:hover:bg-slate-800/30`
-                      }`}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                        {/* Posição + Avatar + Nome */}
-                        <div className="flex items-center gap-2.5 min-w-[200px] max-w-[260px]">
-                          {/* Posição / Badge do Pódio */}
-                          <div className="flex items-center justify-center w-7 h-7 flex-shrink-0">
-                            {isTop1 ? (
-                              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center font-black text-xs shadow-md shadow-amber-500/30" title="1º Lugar (Ouro)">
-                                🥇
-                              </div>
-                            ) : isTop2 ? (
-                              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-slate-300 to-slate-400 text-slate-900 flex items-center justify-center font-black text-xs shadow-sm" title="2º Lugar (Prata)">
-                                🥈
-                              </div>
-                            ) : isTop3 ? (
-                              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-700 to-amber-800 text-white flex items-center justify-center font-black text-xs shadow-sm" title="3º Lugar (Bronze)">
-                                🥉
-                              </div>
-                            ) : (
-                              <span className="font-black text-xs text-slate-400 dark:text-slate-500">
-                                #{rank}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Avatar */}
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-sm ${
-                            isTop1
-                              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-2 border-amber-400'
-                              : isTop2
-                              ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-600'
-                              : isTop3
-                              ? 'bg-amber-900/10 text-amber-700 dark:text-amber-400 border-2 border-amber-700/50'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
-                          }`}>
-                            {item.nome.charAt(0).toUpperCase()}
-                          </div>
-
-                          {/* Nome do Cliente e Sub-linha */}
-                          <div className="flex-1 min-w-0">
-                            <p className={`font-bold text-xs truncate leading-tight ${A.textPrimary}`} title={item.nome}>
-                              {item.nome}
-                            </p>
-                            <p className={`text-[9px] ${A.textMuted} mt-0.5 flex items-center gap-1`}>
-                              <span>{pctOfTop10}%</span>
-                              {item.celular && (
-                                <>
-                                  <span className="text-slate-300 dark:text-slate-700">•</span>
-                                  <a
-                                    href={getWhatsAppLink(item.celular)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-emerald-500 hover:text-emerald-600 font-bold flex items-center gap-0.5"
-                                    title="Abrir WhatsApp"
-                                  >
-                                    <Phone size={9} />
-                                    <span>Whats</span>
-                                  </a>
-                                </>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Barra de Progresso Empilhada (Crediário + Consórcio) */}
-                        <div className="flex-1 space-y-1">
-                          <div className="h-3 bg-slate-100 dark:bg-slate-800/80 rounded-full overflow-hidden flex p-0.5 border border-slate-200/40 dark:border-slate-700/40 relative">
-                            {/* Segmento Crediário */}
-                            {item.totalCrediario > 0 && (
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${(item.totalCrediario / maxTotal) * 100}%` }}
-                                transition={{ duration: 0.8 }}
-                                className="h-full bg-gradient-to-r from-purple-500 to-purple-600 rounded-l-full relative group"
-                                title={`Crediário: ${formatCurrency(item.totalCrediario)} (${pctCrediario.toFixed(0)}%)`}
-                              />
-                            )}
-                            {/* Segmento Consórcio */}
-                            {item.totalConsorcio > 0 && (
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${(item.totalConsorcio / maxTotal) * 100}%` }}
-                                transition={{ duration: 0.8 }}
-                                className={`h-full bg-gradient-to-r from-cyan-400 to-cyan-500 ${
-                                  item.totalCrediario === 0 ? 'rounded-l-full' : ''
-                                } rounded-r-full relative group`}
-                                title={`Consórcio: ${formatCurrency(item.totalConsorcio)} (${pctConsorcio.toFixed(0)}%)`}
-                              />
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Valor Total */}
-                        <div className="text-right min-w-[100px] self-end sm:self-center">
-                          <span className={`text-xs font-black tracking-tight ${
-                            isTop1
-                              ? 'text-amber-500 dark:text-amber-400'
-                              : A.textPrimary
-                          }`}>
-                            {formatCurrency(item.totalGeral)}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                });
-              })()
-            )}
-          </div>
-
-          {/* Rodapé Informativo / Métricas dos Top 10 */}
-          {top10Clientes.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
-              <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-[11px]">
-                <span>
-                  Total Top 10:{' '}
-                  <strong className={A.textPrimary}>
-                    {formatCurrency(top10Clientes.reduce((acc, c) => acc + c.totalGeral, 0))}
-                  </strong>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1 text-amber-500 font-extrabold text-[10px] bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
-                <Trophy size={11} />
-                <span>#1: {top10Clientes[0].nome}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* SEÇÃO GRÁFICO COMPARATIVO MENSAL (Pagos vs Não Pagos) */}
-        <div className={`lg:col-span-6 border ${A.card} rounded-[24px] p-6 shadow-sm flex flex-col justify-between transition-all duration-300 relative overflow-hidden`}>
-          {/* Header do Card */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-            <div>
-              <h3 className={`font-black text-xl tracking-tight ${A.textPrimary}`}>
-                Comparativo Mensal
-              </h3>
-              <p className={`text-xs ${A.textMuted} mt-0.5`}>
-                Consórcios + Crediários (Pagos vs Em Aberto)
-              </p>
-            </div>
-
-            {/* Seletor de Ano */}
-            <div className="flex items-center gap-2 self-start sm:self-auto text-xs font-semibold">
-              <select
-                value={comparativeChartYear}
-                onChange={(e) => setComparativeChartYear(Number(e.target.value))}
-                className={`px-3 py-1.5 rounded-xl border ${A.card} ${A.textPrimary} ${A.border} hover:bg-slate-50 dark:hover:bg-slate-800 outline-none cursor-pointer transition-all shadow-sm`}
-              >
-                <option value={2024}>Ano: 2024</option>
-                <option value={2025}>Ano: 2025</option>
-                <option value={2026}>Ano: 2026</option>
-                <option value={2027}>Ano: 2027</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Legenda do Gráfico Comparativo */}
-          <div className="flex flex-wrap items-center justify-between pt-4 pb-2 text-xs font-semibold px-1 gap-2">
-            <div className="flex items-center gap-4 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-gradient-to-r from-purple-500 to-purple-600 inline-block" />
-                <span className={A.textPrimary}>Pagos (Consórcio + Crediário)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-gradient-to-r from-cyan-400 to-cyan-500 inline-block" />
-                <span className={A.textPrimary}>Não Pagos / Em Aberto</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Visualização de Colunas Comparativas (Estilo Modelo de Referência) */}
-          <div className="flex-1 relative flex items-end justify-center min-h-[300px] w-full mt-4">
-            <div className="w-full h-full relative flex flex-col justify-between">
-              <div className="flex-1 relative">
-                <svg
-                  className="w-full h-full min-h-[280px]"
-                  viewBox="0 0 720 280"
-                  preserveAspectRatio="none"
-                >
-                  <defs>
-                    <linearGradient id="paidColGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#8B5CF6" />
-                      <stop offset="100%" stopColor="#6D28D9" />
-                    </linearGradient>
-                    <linearGradient id="unpaidColGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#22D3EE" />
-                      <stop offset="100%" stopColor="#0891B2" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Linhas de Grade discretas no fundo */}
-                  {Array.from({ length: 4 }).map((_, i) => {
-                    const y = 30 + (220 / 3) * i;
-                    return (
-                      <line
-                        key={`comp-grid-${i}`}
-                        x1="10"
-                        y1={y}
-                        x2="710"
-                        y2={y}
-                        stroke="#E2E8F0"
-                        strokeWidth="0.4"
-                        strokeDasharray="4 4"
-                        className="opacity-30"
-                      />
-                    );
-                  })}
-
-                  {/* Desenho das Duas Colunas Comparativas por Mês */}
-                  {monthlyComparativeData.map((item, idx) => {
-                    const monthWidth = 700 / 12;
-                    const groupX = 10 + idx * monthWidth;
-                    const colWidth = (monthWidth - 14) / 2;
-
-                    const hPaid = maxComparativeVal > 0 ? (item.totalPagos / maxComparativeVal) * 220 : 0;
-                    const hUnpaid = maxComparativeVal > 0 ? (item.totalNaoPagos / maxComparativeVal) * 220 : 0;
-
-                    const yPaid = 30 + 220 - hPaid;
-                    const yUnpaid = 30 + 220 - hUnpaid;
-
-                    const xPaid = groupX + 3;
-                    const xUnpaid = xPaid + colWidth + 4;
-
-                    const labelPaid = formatCompactK(item.totalPagos);
-                    const labelUnpaid = formatCompactK(item.totalNaoPagos);
-
-                    return (
-                      <g key={`comp-col-group-${idx}`} className="transition-all duration-300">
-                        {/* Coluna 1: Total Pagos */}
-                        {item.totalPagos > 0 && (
-                          <>
-                            <rect
-                              x={xPaid}
-                              y={yPaid}
-                              width={colWidth}
-                              height={hPaid}
-                              fill="url(#paidColGrad)"
-                              rx="5"
-                              ry="5"
-                              className="cursor-pointer hover:opacity-90 transition-opacity"
-                              onMouseEnter={() => setHoveredComparativeBar({ monthIdx: idx, category: 'pagos' })}
-                              onMouseLeave={() => setHoveredComparativeBar(null)}
-                            />
-                            {/* Rótulo de Valor no Topo da Coluna (Estilo Modelo "38K", "52K") */}
-                            <text
-                              x={xPaid + colWidth / 2}
-                              y={Math.max(20, yPaid - 6)}
-                              textAnchor="middle"
-                              className="fill-slate-700 dark:fill-slate-200 text-[9px] font-black"
-                            >
-                              {labelPaid}
-                            </text>
-                          </>
-                        )}
-
-                        {/* Coluna 2: Total Não Pagos */}
-                        {item.totalNaoPagos > 0 && (
-                          <>
-                            <rect
-                              x={xUnpaid}
-                              y={yUnpaid}
-                              width={colWidth}
-                              height={hUnpaid}
-                              fill="url(#unpaidColGrad)"
-                              rx="5"
-                              ry="5"
-                              className="cursor-pointer hover:opacity-90 transition-opacity"
-                              onMouseEnter={() => setHoveredComparativeBar({ monthIdx: idx, category: 'naoPagos' })}
-                              onMouseLeave={() => setHoveredComparativeBar(null)}
-                            />
-                            {/* Rótulo de Valor no Topo da Coluna */}
-                            <text
-                              x={xUnpaid + colWidth / 2}
-                              y={Math.max(20, yUnpaid - 6)}
-                              textAnchor="middle"
-                              className="fill-slate-700 dark:fill-slate-200 text-[9px] font-black"
-                            >
-                              {labelUnpaid}
-                            </text>
-                          </>
-                        )}
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-
-              {/* Rótulos do Eixo X (Mêses) */}
-              <div className="h-6 flex justify-between items-center text-[10px] font-extrabold text-slate-400 pl-[10px] pr-[10px] pt-1">
-                {monthlyComparativeData.map((item, idx) => (
-                  <div
-                    key={`comp-x-label-${idx}`}
-                    style={{ width: `${700 / 12}px` }}
-                    className="text-center"
-                  >
-                    {item.name}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Tooltip Customizado do Gráfico Comparativo */}
-            {hoveredComparativeBar !== null && monthlyComparativeData[hoveredComparativeBar.monthIdx] && (() => {
-              const item = monthlyComparativeData[hoveredComparativeBar.monthIdx];
-              
-              const totalMonth = item.totalPagos + item.totalNaoPagos;
-              const pctPaid = totalMonth > 0 ? ((item.totalPagos / totalMonth) * 100).toFixed(0) : '0';
-
-              return (
-                <div
-                  className="absolute z-20 bg-slate-900/95 text-white text-xs p-3.5 rounded-2xl shadow-xl border border-slate-700 pointer-events-none transition-all duration-150 backdrop-blur-sm"
-                  style={{
-                    left: '50%',
-                    top: '40%',
-                    transform: 'translate(-50%, -50%)'
-                  }}
-                >
-                  <p className="font-bold border-b border-slate-700 pb-1 mb-2 text-center text-[11px] uppercase tracking-wider text-slate-300">
-                    Mês: {item.name} / {comparativeChartYear}
-                  </p>
-                  <div className="space-y-1.5 min-w-[210px]">
-                    <div className="flex justify-between items-center gap-4">
-                      <span className="flex items-center gap-1.5 text-purple-400 font-bold">
-                        <span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block" />
-                        Total Pagos:
-                      </span>
-                      <span className="font-extrabold text-slate-100">
-                        {formatCurrency(item.totalPagos)}
-                      </span>
-                    </div>
-                    <div className="pl-4 text-[10px] text-slate-400 space-y-0.5">
-                      <div className="flex justify-between">
-                        <span>Consórcio Pago:</span>
-                        <span className="font-semibold text-slate-300">{formatCurrency(item.pagosConsorcio)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Crediário Pago:</span>
-                        <span className="font-semibold text-slate-300">{formatCurrency(item.pagosCrediario)}</span>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-slate-800 my-1" />
-
-                    <div className="flex justify-between items-center gap-4">
-                      <span className="flex items-center gap-1.5 text-cyan-400 font-bold">
-                        <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" />
-                        Não Pagos (Em Aberto):
-                      </span>
-                      <span className="font-extrabold text-slate-100">
-                        {formatCurrency(item.totalNaoPagos)}
-                      </span>
-                    </div>
-                    <div className="pl-4 text-[10px] text-slate-400 space-y-0.5">
-                      <div className="flex justify-between">
-                        <span>Consórcio Pendente:</span>
-                        <span className="font-semibold text-slate-300">{formatCurrency(item.naoPagosConsorcio)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Crediário em Aberto:</span>
-                        <span className="font-semibold text-slate-300">{formatCurrency(item.naoPagosCrediario)}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-between items-center gap-4 border-t border-slate-700/60 pt-1.5 mt-1.5 font-bold text-[12px] text-emerald-400">
-                      <span className="text-white">Taxa de Quitação:</span>
-                      <span>{pctPaid}%</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* Rodapé Informativo / Resumo Anual */}
-          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
-            <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-[11px]">
-              <span>
-                Total Pago no Ano:{' '}
-                <strong className="text-purple-600 dark:text-purple-400 font-extrabold">
-                  {formatCurrency(monthlyComparativeData.reduce((acc, m) => acc + m.totalPagos, 0))}
-                </strong>
-              </span>
-              <span className="text-slate-300 dark:text-slate-700">•</span>
-              <span>
-                Em Aberto:{' '}
-                <strong className="text-cyan-600 dark:text-cyan-400 font-extrabold">
-                  {formatCurrency(monthlyComparativeData.reduce((acc, m) => acc + m.totalNaoPagos, 0))}
-                </strong>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 text-purple-600 dark:text-purple-300 font-extrabold text-[10px] bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
-              <BarChart3 size={11} />
-              <span>Ano {comparativeChartYear}</span>
-            </div>
-          </div>
-        </div>
       </div>
     </motion.div>
   );

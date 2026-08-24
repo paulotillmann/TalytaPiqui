@@ -22,7 +22,6 @@ import {
 
 interface Historico {
   id: string;
-  bubble_id?: string | null;
   descricao: string;
   created_at?: string;
   updated_at?: string;
@@ -43,7 +42,6 @@ const HistoricosTab: React.FC = () => {
   const [showForm, setShowForm] = useState<boolean>(false);
   const [selectedHistoricoId, setSelectedHistoricoId] = useState<string | null>(null);
   const [descricao, setDescricao] = useState<string>('');
-  const [bubbleId, setBubbleId] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   // Estados de Busca e Listagem
@@ -101,7 +99,6 @@ const HistoricosTab: React.FC = () => {
   const resetForm = () => {
     setSelectedHistoricoId(null);
     setDescricao('');
-    setBubbleId('');
     setShowForm(false);
     setErrorMsg(null);
   };
@@ -110,10 +107,8 @@ const HistoricosTab: React.FC = () => {
   const handleEditClick = (h: Historico) => {
     setSelectedHistoricoId(h.id);
     setDescricao(h.descricao || '');
-    setBubbleId(h.bubble_id || '');
     setShowForm(true);
     setErrorMsg(null);
-    // Rolar até o topo do formulário
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -130,7 +125,6 @@ const HistoricosTab: React.FC = () => {
 
     const payload = {
       descricao: descricao.trim(),
-      bubble_id: bubbleId.trim() || null,
       updated_at: new Date().toISOString()
     };
 
@@ -143,7 +137,6 @@ const HistoricosTab: React.FC = () => {
           .eq('id', selectedHistoricoId);
 
         if (error) {
-          // Tratar erro de chave única (descricao repetida)
           if (error.code === '23505') {
             throw new Error('Já existe um histórico cadastrado com esta descrição.');
           }
@@ -155,8 +148,7 @@ const HistoricosTab: React.FC = () => {
         const { error } = await supabase
           .from('historico')
           .insert([{
-            descricao: payload.descricao,
-            bubble_id: payload.bubble_id
+            descricao: payload.descricao
           }]);
 
         if (error) {
@@ -182,7 +174,6 @@ const HistoricosTab: React.FC = () => {
   const handleDeleteRequest = async (h: Historico) => {
     setErrorMsg(null);
     try {
-      // 1. Consultar se existem crediarios vinculados a este historico
       const { count, error } = await supabase
         .from('crediarios')
         .select('id', { count: 'exact', head: true })
@@ -193,14 +184,12 @@ const HistoricosTab: React.FC = () => {
       const crediariosCount = count || 0;
 
       if (crediariosCount > 0) {
-        // Bloqueia exclusão e mostra alerta informando a quantidade de vínculos
         setDeleteBlocked({
           show: true,
           historico: h,
           crediariosCount
         });
       } else {
-        // Abre confirmação de exclusão normal
         setDeleteConfirm({
           show: true,
           historico: h
@@ -263,10 +252,8 @@ const HistoricosTab: React.FC = () => {
 
     return historicos.filter((h) => {
       const desc = h.descricao?.toLowerCase() || '';
-      const bId = h.bubble_id?.toLowerCase() || '';
-
-      const matchGlobal = !sTermGlobal || desc.includes(sTermGlobal) || bId.includes(sTermGlobal);
-      const matchLocal = !sTermLocal || desc.includes(sTermLocal) || bId.includes(sTermLocal);
+      const matchGlobal = !sTermGlobal || desc.includes(sTermGlobal);
+      const matchLocal = !sTermLocal || desc.includes(sTermLocal);
 
       return matchGlobal && matchLocal;
     });
@@ -371,7 +358,7 @@ const HistoricosTab: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6"
+      className="space-y-4"
     >
       {/* Mensagens de Sucesso */}
       <AnimatePresence>
@@ -388,14 +375,16 @@ const HistoricosTab: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Título e Botão de Ação */}
+      {/* Título e Botão de Ação — Luxury Pastel */}
       <div className="flex justify-between items-center text-left">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary} flex items-center gap-3`}>
-            <History className="text-brand-purple" size={32} />
+        <div className="space-y-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B] flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center">
+              <History size={16} />
+            </div>
             Históricos
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
+          <p className="text-xs sm:text-sm text-[#6B6D76]">
             Crie, altere e exclua descrições de históricos financeiros e de crediário.
           </p>
         </div>
@@ -404,9 +393,9 @@ const HistoricosTab: React.FC = () => {
             resetForm();
             setShowForm(true);
           }}
-          className="flex items-center gap-2 bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 px-4 rounded-xl font-semibold shadow-md shadow-brand-purple/15 transition-all active:scale-[0.98]"
+          className="flex items-center gap-2 bg-[#18181B] hover:bg-[#27272A] text-white py-2.5 px-5 rounded-full text-xs font-bold shadow-sm transition-all active:scale-[0.98] cursor-pointer"
         >
-          <Plus size={18} /> Novo Histórico
+          <Plus size={16} /> Novo Histórico
         </button>
       </div>
 
@@ -441,33 +430,18 @@ const HistoricosTab: React.FC = () => {
             </div>
 
             <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                <div className="col-span-12 md:col-span-8 space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    Descrição (Única) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: Mensalidade Academia, Venda de Suplementos..."
-                    value={descricao}
-                    onChange={(e) => setDescricao(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
-                  />
-                </div>
-
-                <div className="col-span-12 md:col-span-4 space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    ID Bubble (Opcional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: 1704253163158x..."
-                    value={bubbleId}
-                    onChange={(e) => setBubbleId(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
-                  />
-                </div>
+              <div className="space-y-1">
+                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                  Descrição (Única) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex: Venda de Joias, Pagamento de Consórcio, Acessórios..."
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
+                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -504,7 +478,7 @@ const HistoricosTab: React.FC = () => {
               setLocalSearch(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Buscar por descrição ou ID do Bubble..."
+            placeholder="Buscar por descrição..."
             className={`w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
           />
           {localSearch && (
@@ -529,7 +503,6 @@ const HistoricosTab: React.FC = () => {
             <thead>
               <tr className={`border-b ${A.border} ${A.tableHeader}`}>
                 {renderSortableHeader('descricao', 'Descrição')}
-                <th className="p-4 font-semibold uppercase tracking-wider text-xs">ID Bubble</th>
                 {renderSortableHeader('created_at', 'Data de Criação')}
                 {renderSortableHeader('updated_at', 'Última Atualização')}
                 <th className="p-4 font-semibold uppercase tracking-wider text-xs text-center w-24">Ações</th>
@@ -538,7 +511,7 @@ const HistoricosTab: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-12 text-center text-slate-500">
+                  <td colSpan={4} className="p-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-3">
                       <div className="w-8 h-8 border-4 border-brand-purple border-t-transparent rounded-full animate-spin" />
                       <span className="font-semibold text-sm">Carregando históricos...</span>
@@ -547,7 +520,7 @@ const HistoricosTab: React.FC = () => {
                 </tr>
               ) : paginatedHistoricos.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-12 text-center text-slate-500">
+                  <td colSpan={4} className="p-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
                       <div className="p-4 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
                         <History size={28} />
@@ -576,9 +549,6 @@ const HistoricosTab: React.FC = () => {
                       <td className={`p-4 font-bold text-sm ${A.textPrimary}`}>
                         {h.descricao}
                       </td>
-                      <td className={`p-4 text-xs font-mono ${A.textPrimary}`}>
-                        {h.bubble_id || '-'}
-                      </td>
                       <td className={`p-4 text-xs ${A.textPrimary}`}>
                         <div className="flex items-center gap-1.5">
                           <Calendar size={12} className="opacity-50" />
@@ -602,7 +572,7 @@ const HistoricosTab: React.FC = () => {
                         <button
                           onClick={() => handleDeleteRequest(h)}
                           title="Excluir histórico"
-                          className={`p-1.5 rounded-lg ${A.bgHover} text-slate-400 hover:text-rose-600 active:scale-95 transition-all cursor-pointer`}
+                          className={`p-1.5 rounded-lg ${A.bgHover} text-slate-400 hover:text-rose-500 active:scale-95 transition-all cursor-pointer`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -615,52 +585,43 @@ const HistoricosTab: React.FC = () => {
           </table>
         </div>
 
-        {/* Paginação Footer */}
+        {/* Paginação */}
         {!loading && totalPages > 1 && (
-          <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 p-5 border-t ${A.border} ${
-            isDarkMode ? 'bg-[#0F172A]' : 'bg-[#f1f5f9]'
-          } text-xs`}>
-            <div className={`font-semibold ${A.textMuted}`}>
-              Exibindo <span className={`font-bold ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>{Math.min((currentPage - 1) * itemsPerPage + 1, filteredHistoricos.length)}</span> a{' '}
-              <span className={`font-bold ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>{Math.min(currentPage * itemsPerPage, filteredHistoricos.length)}</span> de{' '}
-              <span className={`font-bold ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>{filteredHistoricos.length}</span> históricos
-            </div>
-            <div className="flex items-center gap-1.5">
+          <div className={`p-4 border-t ${A.border} flex flex-col sm:flex-row items-center justify-between gap-4 text-xs`}>
+            <span className={A.textMuted}>
+              Mostrando <span className={`font-bold ${A.textPrimary}`}>{(currentPage - 1) * itemsPerPage + 1}</span> a{' '}
+              <span className={`font-bold ${A.textPrimary}`}>{Math.min(currentPage * itemsPerPage, sortedHistoricos.length)}</span> de{' '}
+              <span className={`font-bold ${A.textPrimary}`}>{sortedHistoricos.length}</span> registros
+            </span>
+
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
-                  isDarkMode
-                    ? 'border-slate-700 bg-slate-800 text-brand-lime hover:border-brand-lime disabled:opacity-30 disabled:text-slate-600'
-                    : 'border-slate-200 bg-white text-brand-purple hover:border-brand-purple disabled:opacity-40 disabled:text-slate-300'
-                } active:scale-95`}
+                className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} disabled:opacity-30 disabled:cursor-not-allowed transition-all`}
                 title="Página Anterior"
               >
                 <ChevronLeft size={16} />
               </button>
-              {getPageNumbers().map((num) => (
+
+              {getPageNumbers().map((pageNum) => (
                 <button
-                  key={num}
-                  onClick={() => setCurrentPage(num)}
-                  className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                    currentPage === num
-                      ? 'bg-brand-purple border-brand-purple text-white shadow-md shadow-brand-purple/20'
-                      : isDarkMode
-                      ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-brand-lime hover:border-brand-lime active:scale-95'
-                      : 'border-slate-200 bg-white text-slate-600 hover:text-brand-purple hover:border-brand-purple active:scale-95'
+                  key={pageNum}
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`w-8 h-8 rounded-lg font-bold text-xs transition-all ${
+                    currentPage === pageNum
+                      ? 'bg-brand-purple text-white shadow-sm'
+                      : `${A.bgHover} ${A.textPrimary}`
                   }`}
                 >
-                  {num}
+                  {pageNum}
                 </button>
               ))}
+
               <button
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
-                  isDarkMode
-                    ? 'border-slate-700 bg-slate-800 text-brand-lime hover:border-brand-lime disabled:opacity-30 disabled:text-slate-600'
-                    : 'border-slate-200 bg-white text-brand-purple hover:border-brand-purple disabled:opacity-40 disabled:text-slate-300'
-                } active:scale-95`}
+                className={`p-1.5 rounded-lg border ${A.border} ${A.bgHover} disabled:opacity-30 disabled:cursor-not-allowed transition-all`}
                 title="Próxima Página"
               >
                 <ChevronRight size={16} />
@@ -670,44 +631,40 @@ const HistoricosTab: React.FC = () => {
         )}
       </div>
 
-      {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}
+      {/* Modal de Exclusão Bloqueada */}
       <AnimatePresence>
-        {deleteConfirm.show && deleteConfirm.historico && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        {deleteBlocked.show && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className={`w-full max-w-md rounded-[24px] border ${A.card} p-6 shadow-2xl space-y-4 text-left`}
+              className={`w-full max-w-md p-6 rounded-[24px] border ${A.card} shadow-2xl text-left space-y-4`}
             >
-              <div className="flex items-center gap-3 text-rose-500 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <Trash2 size={24} />
-                <h3 className={`font-bold text-lg ${A.textPrimary}`}>
-                  Confirmar Exclusão
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <AlertTriangle size={24} />
+              </div>
+
+              <div className="space-y-1">
+                <h3 className={`text-lg font-bold ${A.textPrimary}`}>
+                  Exclusão Não Permitida
                 </h3>
-              </div>
-
-              <div className="space-y-2">
-                <p className={`text-sm ${A.textPrimary}`}>
-                  Deseja realmente excluir o histórico abaixo? Esta ação não pode ser desfeita.
+                <p className={`text-xs ${A.textMuted} leading-relaxed`}>
+                  O histórico <strong className={A.textPrimary}>"{deleteBlocked.historico?.descricao}"</strong> não pode ser excluído porque possui <strong className="text-amber-600 dark:text-amber-400">{deleteBlocked.crediariosCount} {deleteBlocked.crediariosCount === 1 ? 'registro de crediário vinculado' : 'registros de crediários vinculados'}</strong>.
                 </p>
-                <div className={`p-4 rounded-xl border ${A.border} ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'} font-semibold text-sm ${A.textPrimary}`}>
-                  {deleteConfirm.historico.descricao}
-                </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/50 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
+                <p className="font-semibold text-slate-800 dark:text-slate-200">Como proceder?</p>
+                <p>Para excluir esta descrição, primeiro altere o histórico dos crediários associados ou exclua os lançamentos correspondentes.</p>
+              </div>
+
+              <div className="flex justify-end pt-2">
                 <button
-                  onClick={() => setDeleteConfirm({ show: false, historico: null })}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all cursor-pointer`}
+                  onClick={() => setDeleteBlocked({ show: false, historico: null, crediariosCount: 0 })}
+                  className="w-full bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 px-4 rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all active:scale-[0.98]"
                 >
-                  Cancelar
-                </button>
-                <button
-                  onClick={executeDelete}
-                  className="bg-rose-500 hover:bg-rose-600 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all"
-                >
-                  Confirmar Exclusão
+                  Entendi
                 </button>
               </div>
             </motion.div>
@@ -715,46 +672,42 @@ const HistoricosTab: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* MODAL DE BLOQUEIO DE EXCLUSÃO (REGRA DO NEGÓCIO) */}
+      {/* Modal de Confirmação de Exclusão Normal */}
       <AnimatePresence>
-        {deleteBlocked.show && deleteBlocked.historico && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        {deleteConfirm.show && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className={`w-full max-w-md rounded-[24px] border border-amber-300 dark:border-amber-900/60 ${A.card} p-6 shadow-2xl space-y-4 text-left`}
+              className={`w-full max-w-md p-6 rounded-[24px] border ${A.card} shadow-2xl text-left space-y-4`}
             >
-              <div className="flex items-center gap-3 text-amber-500 pb-2 border-b border-amber-100 dark:border-amber-950/40">
-                <AlertTriangle size={24} />
-                <h3 className={`font-bold text-lg ${A.textPrimary}`}>
-                  Exclusão Bloqueada
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <Trash2 size={24} />
+              </div>
+
+              <div className="space-y-1">
+                <h3 className={`text-lg font-bold ${A.textPrimary}`}>
+                  Confirmar Exclusão
                 </h3>
-              </div>
-
-              <div className="space-y-3">
-                <p className={`text-sm ${A.textPrimary} leading-relaxed`}>
-                  O histórico <strong className="text-brand-purple">"{deleteBlocked.historico.descricao}"</strong> não pode ser excluído do sistema.
+                <p className={`text-xs ${A.textMuted} leading-relaxed`}>
+                  Tem certeza que deseja excluir o histórico <strong className={A.textPrimary}>"{deleteConfirm.historico?.descricao}"</strong>?
+                  Esta ação não poderá ser desfeita.
                 </p>
-                <div className={`p-4 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/10 text-xs ${A.textMuted} space-y-2`}>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    Motivo da restrição:
-                  </p>
-                  <p>
-                    Este registro possui <strong className="text-slate-800 dark:text-slate-200">{deleteBlocked.crediariosCount} lançamento(s)</strong> de crediário ou receita associados a ele na base de dados.
-                  </p>
-                  <p>
-                    Para poder excluir este histórico, você precisará desvincular ou excluir todos os crediários relacionados primeiro.
-                  </p>
-                </div>
               </div>
 
-              <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
-                  onClick={() => setDeleteBlocked({ show: false, historico: null, crediariosCount: 0 })}
-                  className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all"
+                  onClick={() => setDeleteConfirm({ show: false, historico: null })}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold ${A.bgHover} transition-all`}
                 >
-                  Entendido
+                  Cancelar
+                </button>
+                <button
+                  onClick={executeDelete}
+                  className="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-rose-600/20 cursor-pointer transition-all active:scale-[0.98]"
+                >
+                  Sim, Excluir
                 </button>
               </div>
             </motion.div>

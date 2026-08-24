@@ -8,10 +8,6 @@ import {
   Users,
   FolderHeart,
   DollarSign,
-  ChevronLeft,
-  ChevronRight,
-  Sun,
-  Moon,
   Settings,
   Search,
   Plus,
@@ -32,15 +28,6 @@ import {
   X
 } from 'lucide-react';
 
-// Subcomponentes separados
-import DashboardTab from './components/DashboardTab';
-import ClientesTab from './components/ClientesTab';
-import GruposTab from './components/GruposTab';
-import ConsorciosTab from './components/ConsorciosTab';
-import ConfiguracoesTab from './components/ConfiguracoesTab';
-import CrediariosTab from './components/CrediariosTab';
-import HistoricosTab from './components/HistoricosTab';
-
 interface DashboardProps {
   onLogout: () => void;
 }
@@ -48,8 +35,6 @@ interface DashboardProps {
 const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [themeMode, setThemeMode] = useState<number>(0);
-  const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(false);
   const [globalSearch, setGlobalSearch] = useState<string>('');
 
   // Estados Globais de Dados (Sincronizados com o Supabase)
@@ -58,7 +43,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const [consorciosList, setConsorciosList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
-  // Modal de Edição de Perfil
+  // Modais
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showBirthdaysModal, setShowBirthdaysModal] = useState(false);
   const [modalName, setModalName] = useState('');
@@ -215,7 +200,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
       const formatted = allData.map((c) => ({
         id: c.id,
-        bubble_id: c.bubble_id,
         name: c.nome,
         phone: c.celular || '(00) 00000-0000',
         email: c.email || '',
@@ -224,7 +208,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         endereco: c.endereco,
         datanascimento: c.datanascimento,
         outrasinformacoes: c.outrasinformacoes,
+        preferencia_produto: c.preferencia_produto || c.vestetamanho || '',
         vestetamanho: c.vestetamanho,
+        tamanho_anel: c.tamanho_anel || '',
         data_cadastro: c.data_cadastro
       }));
       setClientesList(formatted);
@@ -266,7 +252,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           .from('consorcios')
           .select(`
             *,
-            clientes (nome, outrasinformacoes, celular, vestetamanho),
+            clientes (nome, outrasinformacoes, celular, vestetamanho, preferencia_produto, tamanho_anel),
             grupos (periodo_text, valorcota_number, encerrado_boolean)
           `)
           .order('created_at', { ascending: false })
@@ -307,7 +293,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const aniversariantesHoje = useMemo(() => {
     const hoje = new Date();
     const diaHoje = hoje.getDate();
-    const mesHoje = hoje.getMonth(); // 0-11
+    const mesHoje = hoje.getMonth();
 
     return clientesList.filter((c) => {
       if (!c.datanascimento) return false;
@@ -321,64 +307,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     }).sort((a, b) => a.name.localeCompare(b.name));
   }, [clientesList]);
 
-  // Cores do Tema (Objeto A) — 0=light, 1=dark, 2=super dark
-  const A = themeMode === 2 ? {
-    bg: "bg-[#030712] text-slate-50",
-    card: "bg-[#0a0e17] border-[#111827]",
-    textPrimary: "text-slate-50",
-    textMuted: "text-slate-500",
-    border: "border-[#111827]",
-    bgLight: "bg-[#030712]",
-    bgHover: "hover:bg-[#0a0e17]",
-    inputText: "bg-[#0a0e17] text-slate-50 border-[#111827] focus:ring-brand-purple",
-    tableHeader: "bg-[#0a0e17] text-slate-500",
-    tableRowHover: "hover:bg-[#0a0e17]/50"
-  } : themeMode === 1 ? {
-    bg: "bg-[#0B0F19] text-slate-100",
-    card: "bg-slate-800 border-slate-700",
-    textPrimary: "text-slate-100",
-    textMuted: "text-slate-400",
-    border: "border-slate-700",
-    bgLight: "bg-slate-900",
-    bgHover: "hover:bg-slate-800",
-    inputText: "bg-slate-800 text-slate-100 border-slate-700 focus:ring-brand-purple",
-    tableHeader: "bg-slate-900 text-slate-400",
-    tableRowHover: "hover:bg-slate-800/50"
-  } : {
-    bg: "bg-neutralLight text-textPrimary",
-    card: "bg-white border-borderGray",
-    textPrimary: "text-textPrimary",
-    textMuted: "text-textMuted",
-    border: "border-borderGray",
-    bgLight: "bg-slate-50",
-    bgHover: "hover:bg-slate-100",
-    inputText: "bg-white text-textPrimary border-slate-200 focus:ring-brand-purple",
-    tableHeader: "bg-slate-50 text-textMuted",
-    tableRowHover: "hover:bg-slate-50/50"
+  // Design Tokens Luxury Pastel (Objeto A)
+  const A = {
+    bg: "bg-[#FAF7F2] text-[#18181B]",
+    card: "bg-white border-[#EFE8DE] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)]",
+    textPrimary: "text-[#18181B]",
+    textMuted: "text-[#6B6D76]",
+    border: "border-[#EFE8DE]",
+    bgLight: "bg-[#FAF7F2]",
+    bgHover: "hover:bg-[#F5EDE4]",
+    inputText: "bg-white text-[#18181B] border-[#EFE8DE] focus:border-[#18181B]",
+    tableHeader: "bg-[#FAF7F2] text-[#6B6D76]",
+    tableRowHover: "hover:bg-[#FAF7F2]/60"
   };
 
-  const isDark = themeMode >= 1;
-
-  // Mapeamento de rotas para itens do sidebar
-  const sidebarRoutes: Record<string, string> = {
-    dashboard: '/',
-    clientes: '/clientes',
-    grupos: '/grupos',
-    consorcios: '/consorcios',
-    sorteio: '/sorteio',
-    crediarios: '/crediarios',
-    historico: '/historicos',
-    configuracoes: '/configuracoes'
-  };
-
-  const sidebarNavItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'clientes', label: 'Clientes', icon: Users },
-    { id: 'grupos', label: 'Grupos', icon: FolderHeart },
-    { id: 'consorcios', label: 'Consórcios', icon: DollarSign },
-    { id: 'sorteio', label: 'Sorteio', icon: Trophy },
-    { id: 'crediarios', label: 'Crediários', icon: CreditCard },
-    { id: 'historico', label: 'Históricos', icon: History }
+  // Itens de Navegação Top Bar
+  const navTabs = [
+    { id: 'dashboard', label: 'Dashboard', path: '/', icon: LayoutDashboard },
+    { id: 'clientes', label: 'Clientes', path: '/clientes', icon: Users },
+    { id: 'grupos', label: 'Grupos', path: '/grupos', icon: FolderHeart },
+    { id: 'consorcios', label: 'Consórcios', path: '/consorcios', icon: DollarSign },
+    { id: 'sorteio', label: 'Sorteio', path: '/sorteio', icon: Trophy },
+    { id: 'crediarios', label: 'Crediários', path: '/crediarios', icon: CreditCard },
+    { id: 'historico', label: 'Históricos', path: '/historicos', icon: History },
   ];
 
   const contextValue: DashboardContextType = {
@@ -411,399 +362,325 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
   return (
     <DashboardContext.Provider value={contextValue}>
-    <div className={`flex h-screen overflow-hidden ${A.bg} transition-colors duration-300 font-sans ${isDark ? 'dark' : ''}`}>
-      
-      {/* SIDEBAR (Barra de Navegação Lateral) */}
-      <div 
-        style={{ backgroundColor: '#4B32A6' }}
-        className={`relative flex flex-col justify-between py-6 border-r border-purple-700/30 z-30 transition-all duration-300 ${
-          sidebarExpanded ? "w-64 px-4 items-stretch" : "w-20 md:w-24 px-2 items-center"
-        }`}
-      >
-        {/* Botão de Expandir/Recolher */}
-        <button
-          onClick={() => setSidebarExpanded((prev) => !prev)}
-          className={`absolute -right-3.5 top-[104px] -translate-y-1/2 z-50 w-7 h-7 flex items-center justify-center rounded-full border border-purple-700/30 bg-[#4B32A6] text-purple-200 hover:text-white shadow-md transition-all cursor-pointer active:scale-95`}
-          title={sidebarExpanded ? "Recolher Menu" : "Expandir Menu"}
-        >
-          {sidebarExpanded ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-        </button>
-
-        {/* Topo da Sidebar (Logo e Branding) */}
-        <div className="flex flex-col gap-6 w-full">
-          <div className={`flex items-center ${sidebarExpanded ? "justify-start px-2" : "justify-center"} w-full border-b border-purple-700/30 pb-6`}>
-            <div className="flex items-center gap-3">
-              <div className="w-14 h-14 rounded-full overflow-hidden border border-purple-400/30 shadow-md cursor-pointer flex items-center justify-center flex-shrink-0">
+      <div className="flex flex-col min-h-screen bg-[#FAF7F2] text-[#18181B] font-sans antialiased">
+        
+        {/* TOP NAVIGATION BAR — Luxury Pastel Style */}
+        <header className="sticky top-0 z-40 w-full bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#EFE8DE] px-4 md:px-8 py-3 transition-all">
+          <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-4">
+            
+            {/* Lado Esquerdo: Logo & Branding */}
+            <NavLink to="/" className="flex items-center gap-3 group flex-shrink-0">
+              <div className="w-12 h-12 rounded-full overflow-hidden border border-[#EFE8DE] bg-white shadow-sm flex items-center justify-center p-0.5 group-hover:scale-105 transition-transform">
                 <img
-                  src="/import/logomundo.png"
-                  alt="MundoFitness Logo"
-                  className="object-cover w-full h-full"
+                  src="/import/logo_talytaPiqui_.png"
+                  alt="Talyta Piqui Semi Joias"
+                  className="w-full h-full object-contain"
                 />
               </div>
-              {sidebarExpanded && (
-                <div className="flex flex-col text-left">
-                  <span className="font-extrabold text-[18pt] tracking-tight leading-none bg-gradient-to-r from-blue-300 via-purple-200 to-pink-300 bg-clip-text text-transparent">
-                    MUNDO
-                  </span>
-                  <span className="font-black text-[18pt] tracking-wide leading-none mt-1 bg-gradient-to-r from-blue-300 via-purple-200 to-pink-300 bg-clip-text text-transparent">
-                    FITNESS
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
+              <div className="flex flex-col">
+                <span className="font-bold text-base md:text-lg text-[#18181B] tracking-tight leading-none">
+                  Talyta Piqui Semi Joias
+                </span>
+                <span className="text-[11px] font-medium text-[#6B6D76] tracking-wider uppercase mt-0.5">
+                  Gestão & Consórcios
+                </span>
+              </div>
+            </NavLink>
 
-          {/* Itens de Menu */}
-          <nav className={`flex flex-col gap-3 mt-4 ${sidebarExpanded ? "w-full" : ""}`}>
-            {sidebarRoutes && Object.entries(sidebarRoutes).map(([id, path]) => {
-              const item = sidebarNavItems.find(i => i.id === id);
-              if (!item) return null;
-              const IconComponent = item.icon;
-              return (
-                <NavLink
-                  key={id}
-                  to={path}
-                  title={sidebarExpanded ? undefined : item.label}
-                  className={({ isActive: navActive }) => `group relative flex items-center transition-all ${
-                    sidebarExpanded 
-                      ? `w-full gap-3 text-left px-4 py-2.5 rounded-xl ${
-                          navActive 
-                            ? "bg-white text-[#4B32A6] shadow-lg shadow-white/10" 
-                            : "text-purple-200 hover:bg-white/10 hover:text-white"
-                        }`
-                      : "justify-center"
-                  }`}
+            {/* Centro: Abas de Navegação (Top Navbar Tabs) */}
+            <nav className="hidden lg:flex items-center gap-1 bg-[#F5EDE4]/60 p-1.5 rounded-full border border-[#EFE8DE]/80 shadow-inner">
+              {navTabs.map((tab) => {
+                const isTabActive = tab.path === '/' 
+                  ? location.pathname === '/' 
+                  : location.pathname.startsWith(tab.path);
+
+                const IconComponent = tab.icon;
+
+                return (
+                  <NavLink
+                    key={tab.id}
+                    to={tab.path}
+                    className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all duration-200 ${
+                      isTabActive
+                        ? 'bg-[#18181B] text-white shadow-sm font-bold'
+                        : 'text-[#6B6D76] hover:text-[#18181B] hover:bg-white/50'
+                    }`}
+                  >
+                    <IconComponent size={14} className={isTabActive ? 'text-white' : 'text-[#6B6D76]'} />
+                    <span>{tab.label}</span>
+                  </NavLink>
+                );
+              })}
+            </nav>
+
+            {/* Lado Direito: Aniversários, Notificações, Perfil e Ações */}
+            <div className="flex items-center gap-2.5">
+
+              {/* Botão de Aniversariantes do Dia */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowBirthdaysModal((prev) => !prev)}
+                  className="w-9 h-9 rounded-full bg-white border border-[#EFE8DE] flex items-center justify-center text-[#6B6D76] hover:text-[#18181B] hover:bg-[#FAF7F2] shadow-sm transition-all relative"
+                  title="Aniversariantes do Dia"
                 >
-                  {({ isActive: navActive }) => (
+                  <Gift size={16} className={aniversariantesHoje.length > 0 ? "text-[#D97706]" : ""} />
+                  {aniversariantesHoje.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-pastel-ochre text-[#451A03] border border-[#E5C294] text-[10px] font-bold flex items-center justify-center">
+                      {aniversariantesHoje.length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Popover de Aniversariantes */}
+                <AnimatePresence>
+                  {showBirthdaysModal && (
                     <>
-                      <div className={`w-11 h-11 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${
-                        sidebarExpanded
-                          ? navActive
-                            ? "text-[#4B32A6]"
-                            : "text-purple-200 bg-transparent group-hover:bg-white/10 group-hover:text-white"
-                          : navActive
-                            ? "bg-white text-[#4B32A6] shadow-lg shadow-white/10"
-                            : "text-purple-200 bg-transparent group-hover:bg-white/10 group-hover:text-white"
-                      }`}>
-                        <IconComponent size={20} />
-                      </div>
-                      {sidebarExpanded && (
-                        <span className={`font-semibold text-sm transition-colors ${
-                          navActive ? "text-[#4B32A6] font-bold" : "text-purple-200 group-hover:text-white"
-                        }`}>
-                          {item.label}
-                        </span>
-                      )}
+                      <div 
+                        className="fixed inset-0 z-40 cursor-default" 
+                        onClick={() => setShowBirthdaysModal(false)}
+                      />
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 mt-2 w-80 bg-white border border-[#EFE8DE] rounded-[24px] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 overflow-hidden"
+                      >
+                        <div className="flex justify-between items-center p-4 border-b border-[#EFE8DE] bg-[#FAF7F2]/50">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-pastel-ochre flex items-center justify-center text-[#451A03]">
+                              <Gift size={13} />
+                            </div>
+                            <span className="font-bold text-xs text-[#18181B]">Aniversariantes</span>
+                          </div>
+                          {aniversariantesHoje.length > 0 && (
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-pastel-ochre text-[#451A03] border border-[#E5C294]">
+                              {aniversariantesHoje.length} HOJE
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="p-3 space-y-2 max-h-[300px] overflow-y-auto">
+                          {aniversariantesHoje.length === 0 ? (
+                            <div className="text-center py-6">
+                              <Gift size={24} className="mx-auto text-[#9E9FA8] opacity-40 mb-2" />
+                              <p className="text-xs font-semibold text-[#18181B]">Nenhum aniversariante hoje</p>
+                              <p className="text-[10px] text-[#6B6D76] mt-0.5">Não há aniversariantes no dia de hoje. 🎈</p>
+                            </div>
+                          ) : (
+                            aniversariantesHoje.map((c) => {
+                              const age = c.datanascimento ? getAge(c.datanascimento) : null;
+                              const phone = c.phone || '';
+                              const formattedPhone = phone && phone !== '(00) 00000-0000' ? phone.replace(/\D/g, '') : '';
+                              const message = encodeURIComponent(`Parabéns, ${c.name}! Feliz aniversário! Nós da equipe Talyta Piqui desejamos a você muita saúde, felicidades e conquistas! 🎉🎂`);
+                              const whatsappUrl = formattedPhone ? `https://wa.me/55${formattedPhone}?text=${message}` : '#';
+
+                              return (
+                                <div key={c.id} className="flex flex-col gap-1.5 p-2.5 bg-[#FAF7F2] border border-[#EFE8DE] rounded-xl">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-xs text-[#18181B] truncate flex-1" title={c.name}>
+                                      {c.name}
+                                    </span>
+                                    {age !== null && age > 0 && (
+                                      <span className="text-[10px] text-[#6B6D76] font-medium bg-white px-2 py-0.5 rounded-full border border-[#EFE8DE]">
+                                        {age} anos
+                                      </span>
+                                    )}
+                                  </div>
+                                  {phone && phone !== '(00) 00000-0000' ? (
+                                    <div className="flex justify-between items-center text-[10px]">
+                                      <span className="text-[#6B6D76]">{phone}</span>
+                                      <a
+                                        href={whatsappUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 hover:bg-emerald-100 flex items-center gap-1"
+                                      >
+                                        WhatsApp
+                                      </a>
+                                    </div>
+                                  ) : (
+                                    <span className="text-[10px] text-[#9E9FA8]">Sem telefone cadastrado</span>
+                                  )}
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+
+                        <div className="p-2.5 bg-[#FAF7F2]/60 border-t border-[#EFE8DE] flex justify-center">
+                          <button
+                            onClick={() => setShowBirthdaysModal(false)}
+                            className="text-[11px] font-semibold text-[#18181B] hover:underline"
+                          >
+                            Fechar
+                          </button>
+                        </div>
+                      </motion.div>
                     </>
                   )}
+                </AnimatePresence>
+              </div>
+
+              {/* Botão de Notificações */}
+              <NavLink
+                to="/notificacoes"
+                className={({ isActive }) => `w-9 h-9 rounded-full border flex items-center justify-center transition-all shadow-sm ${
+                  isActive
+                    ? 'bg-[#18181B] text-white border-[#18181B]'
+                    : 'bg-white text-[#6B6D76] border-[#EFE8DE] hover:text-[#18181B] hover:bg-[#FAF7F2]'
+                }`}
+                title="Notificações"
+              >
+                <Bell size={16} />
+              </NavLink>
+
+              {/* Botão de Configurações */}
+              <NavLink
+                to="/configuracoes"
+                className={({ isActive }) => `w-9 h-9 rounded-full border flex items-center justify-center transition-all shadow-sm ${
+                  isActive
+                    ? 'bg-[#18181B] text-white border-[#18181B]'
+                    : 'bg-white text-[#6B6D76] border-[#EFE8DE] hover:text-[#18181B] hover:bg-[#FAF7F2]'
+                }`}
+                title="Configurações"
+              >
+                <Settings size={16} />
+              </NavLink>
+
+              <div className="h-5 w-px bg-[#EFE8DE] mx-1" />
+
+              {/* Perfil do Usuário */}
+              <div
+                onClick={() => setShowProfileModal(true)}
+                className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full bg-white border border-[#EFE8DE] hover:border-neutral-400 cursor-pointer transition-all shadow-sm"
+                title="Editar Perfil"
+              >
+                <div className="w-7 h-7 rounded-full overflow-hidden bg-pastel-purple text-[#3B0764] font-bold flex items-center justify-center text-xs flex-shrink-0">
+                  {currentUser?.foto_url ? (
+                    <img
+                      src={currentUser.foto_url}
+                      alt={currentUser.nome}
+                      className="object-cover w-full h-full"
+                    />
+                  ) : (
+                    <span>{(currentUser?.nome || currentUser?.email || 'U').charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <span className="hidden sm:block text-xs font-semibold text-[#18181B] max-w-[100px] truncate">
+                  {currentUser?.nome?.split(' ')[0] || 'Perfil'}
+                </span>
+              </div>
+
+              {/* Logout */}
+              <button
+                onClick={async () => {
+                  await onLogout();
+                  navigate('/login');
+                }}
+                className="w-9 h-9 rounded-full bg-white border border-[#EFE8DE] flex items-center justify-center text-[#6B6D76] hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 shadow-sm transition-all"
+                title="Sair do Sistema"
+              >
+                <LogOut size={15} />
+              </button>
+
+            </div>
+
+          </div>
+
+          {/* Menu Mobile de Abas (Visível apenas em telas pequenas) */}
+          <div className="flex lg:hidden items-center gap-1 overflow-x-auto no-scrollbar pt-2.5 border-t border-[#EFE8DE] mt-2.5">
+            {navTabs.map((tab) => {
+              const isTabActive = tab.path === '/' 
+                ? location.pathname === '/' 
+                : location.pathname.startsWith(tab.path);
+              const IconComponent = tab.icon;
+
+              return (
+                <NavLink
+                  key={tab.id}
+                  to={tab.path}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full flex-shrink-0 transition-all ${
+                    isTabActive
+                      ? 'bg-[#18181B] text-white'
+                      : 'bg-white text-[#6B6D76] border border-[#EFE8DE]'
+                  }`}
+                >
+                  <IconComponent size={13} />
+                  <span>{tab.label}</span>
                 </NavLink>
               );
             })}
-          </nav>
-        </div>
-
-
-      </div>
-
-      {/* ÁREA DE CONTEÚDO PRINCIPAL (Header + Tabs) */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
-        
-        {/* HEADER (Barra Superior) */}
-        <header className={`h-20 border-b ${A.border} ${isDark ? "bg-[#0B0F19]/50" : "bg-white/80"} backdrop-blur-md flex items-center justify-between px-6 md:px-8 z-20 shadow-sm`}>
-          {/* Busca Global */}
-          <div className="relative w-64 md:w-80">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-              <Search size={18} />
-            </span>
-            <input
-              type="text"
-              value={globalSearch}
-              onChange={(e) => setGlobalSearch(e.target.value)}
-              placeholder="Pesquisar..."
-              className={`w-full pl-10 pr-10 py-2 text-sm rounded-full border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all`}
-            />
-            {globalSearch && (
-              <button
-                onClick={() => setGlobalSearch('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                title="Limpar pesquisa"
-              >
-                <X size={16} />
-              </button>
-            )}
           </div>
 
-          {/* Notificações, Chat, Tema, Configurações e Avatar */}
-          <div className="flex items-center gap-4">
-            {/* Toggle de Tema (Light → Dark → Super Dark) */}
-            <button
-              onClick={() => setThemeMode((prev) => (prev + 1) % 3)}
-              className={`p-2.5 rounded-full ${A.bgHover} ${A.textMuted} hover:text-brand-purple transition-all`}
-              title={themeMode === 0 ? "Modo Escuro" : themeMode === 1 ? "Modo Super Dark" : "Modo Claro"}
-            >
-              {themeMode === 0 ? (
-                <Moon size={18} />
-              ) : themeMode === 1 ? (
-                <Moon size={18} className="text-brand-lime" />
-              ) : (
-                <Sun size={18} className="text-amber-400" />
-              )}
-            </button>
-
-            {/* Aniversariantes do Dia */}
-            <div className="relative">
-              <button
-                onClick={() => setShowBirthdaysModal((prev) => !prev)}
-                className={`p-2.5 rounded-full ${A.bgHover} ${A.textMuted} hover:text-[#7C3AED] transition-all relative`}
-                title="Aniversariantes do Dia"
-              >
-                <Gift size={18} className={aniversariantesHoje.length > 0 ? "text-[#7C3AED] dark:text-[#a855f7]" : ""} />
-                {aniversariantesHoje.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                )}
-              </button>
-
-              {/* Popover Suspenso (Dropdown) */}
-              <AnimatePresence>
-                {showBirthdaysModal && (
-                  <>
-                    {/* Backdrop Invisível para fechar ao clicar fora */}
-                    <div 
-                      className="fixed inset-0 z-40 cursor-default" 
-                      onClick={() => setShowBirthdaysModal(false)}
-                    />
-                    
-                    {/* Popover */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      className={`absolute right-0 mt-2 w-80 border ${A.border} ${A.card} rounded-2xl shadow-xl z-50 overflow-hidden`}
-                    >
-                      {/* Header do Popover */}
-                      <div className="flex justify-between items-center p-4 border-b border-dashed border-slate-200 dark:border-slate-700/50">
-                        <div className="flex items-center gap-2">
-                          <Gift size={16} className="text-[#7C3AED] dark:text-[#a855f7]" />
-                          <span className={`font-bold text-sm ${A.textPrimary}`}>Aniversariantes</span>
-                        </div>
-                        {aniversariantesHoje.length > 0 && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950 text-[#7C3AED] dark:text-purple-300">
-                            {aniversariantesHoje.length} HOJE
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Lista dos Aniversariantes */}
-                      <div className="p-4 space-y-3 max-h-[300px] overflow-y-auto">
-                        {aniversariantesHoje.length === 0 ? (
-                          <div className="text-center py-6">
-                            <Gift size={24} className="mx-auto text-slate-400 dark:text-slate-500 opacity-40 mb-2" />
-                            <p className={`text-xs font-semibold ${A.textPrimary}`}>Nenhum aniversariante hoje</p>
-                            <p className={`text-[10px] ${A.textMuted} mt-0.5`}>Não há aniversariantes no dia de hoje. 🎈</p>
-                          </div>
-                        ) : (
-                          aniversariantesHoje.map((c) => {
-                            const age = c.datanascimento ? getAge(c.datanascimento) : null;
-                            const phone = c.phone || '';
-                            const formattedPhone = phone && phone !== '(00) 00000-0000' ? phone.replace(/\D/g, '') : '';
-                            const message = encodeURIComponent(`Parabéns, ${c.name}! Feliz aniversário! Nós da equipe Mundo Fitness desejamos a você muita saúde, felicidades e conquistas! 🎉🎂`);
-                            const whatsappUrl = formattedPhone ? `https://wa.me/55${formattedPhone}?text=${message}` : '#';
-
-                            return (
-                              <div key={c.id} className="flex flex-col gap-2 p-3 bg-slate-50/40 dark:bg-slate-900/10 border border-slate-100/50 dark:border-slate-800/50 rounded-xl">
-                                <div className="flex items-center gap-2">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] flex-shrink-0" />
-                                  <span className={`font-bold text-xs ${A.textPrimary} truncate flex-1`} title={c.name}>
-                                    {c.name}
-                                  </span>
-                                  {age !== null && age > 0 && (
-                                    <span className="text-[10px] text-slate-505 font-medium">
-                                      {age} anos
-                                    </span>
-                                  )}
-                                </div>
-                                {phone && phone !== '(00) 00000-0000' ? (
-                                  <div className="flex justify-between items-center mt-1 pl-3.5">
-                                    <span className={`text-[10px] ${A.textMuted}`}>{phone}</span>
-                                    <a
-                                      href={whatsappUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-[10px] font-bold text-emerald-500 hover:text-emerald-600 flex items-center gap-1"
-                                    >
-                                      WhatsApp
-                                    </a>
-                                  </div>
-                                ) : (
-                                  <span className={`text-[10px] ${A.textMuted} pl-3.5`}>Sem telefone</span>
-                                )}
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-
-                      {/* Footer */}
-                      <div className="p-3 bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-800 flex justify-center">
-                        <button
-                          onClick={() => setShowBirthdaysModal(false)}
-                          className="text-xs font-bold text-[#7C3AED] dark:text-[#a855f7] hover:underline cursor-pointer"
-                        >
-                          Fechar Agenda
-                        </button>
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <button className={`p-2.5 rounded-full ${A.bgHover} ${A.textMuted} hover:text-brand-purple transition-all`}>
-              <MessageSquare size={18} />
-            </button>
-
-            <NavLink
-              to="/notificacoes"
-              className={({ isActive }) => `p-2.5 rounded-full transition-all relative ${
-                isActive
-                  ? 'bg-brand-purple/10 text-brand-purple'
-                  : `${A.bgHover} ${A.textMuted} hover:text-brand-purple`
-              }`}
-            >
-              {({ isActive }) => (
-                <>
-                  <Bell size={18} />
-                  <span className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full border-2 ${
-                    A.border
-                  } ${isActive ? 'bg-brand-purple' : 'bg-rose-500'}`} />
-                </>
-              )}
-            </NavLink>
-
-            {/* Link de Configurações */}
-            <NavLink
-              to="/configuracoes"
-              className={({ isActive }) => `p-2.5 rounded-full transition-all relative ${
-                isActive
-                  ? 'bg-brand-purple/10 text-brand-purple'
-                  : `${A.bgHover} ${A.textMuted} hover:text-brand-purple`
-              }`}
-              title="Configurações"
-            >
-              <Settings size={18} />
-            </NavLink>
-
-            <div className={`h-6 w-px ${A.border}`} />
-            
-            <div className="flex items-center gap-3">
-              <div
-                onClick={() => setShowProfileModal(true)}
-                className={`cursor-pointer transition-transform hover:scale-105 ${
-                  currentUser?.foto_url ? 'w-10 h-10 rounded-full overflow-hidden border-2 border-brand-purple shadow-md' : 'w-10 h-10 rounded-full bg-brand-purple text-white font-bold flex items-center justify-center border-2 border-brand-purple shadow-md'
-                }`}
-                title="Editar Perfil"
-              >
-                {currentUser?.foto_url ? (
-                  <img
-                    src={currentUser.foto_url}
-                    alt={`Avatar ${currentUser.nome}`}
-                    className="object-cover w-full h-full"
-                  />
-                ) : (
-                  <span>{(currentUser?.nome || currentUser?.email || 'U').charAt(0).toUpperCase()}</span>
-                )}
-              </div>
-              <div className="hidden lg:block text-left">
-                <p className={`text-sm font-bold leading-none ${A.textPrimary}`}>
-                  {currentUser?.nome || 'Carregando...'}
-                </p>
-                <p className={`text-[10px] mt-0.5 ${A.textMuted}`}>
-                  {currentUser?.email || ''}
-                </p>
-              </div>
-            </div>
-
-            <div className={`h-6 w-px ${A.border}`} />
-
-            {/* Logout */}
-            <button
-              onClick={async () => {
-                await onLogout();
-                navigate('/login');
-              }}
-              className={`p-2.5 rounded-full ${A.bgHover} ${A.textMuted} hover:text-brand-purple transition-all`}
-              title="Sair"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
         </header>
 
-        {/* CONTAINER DAS ROTAS (Outlet) */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+        {/* CONTAINER DO CONTEÚDO PRINCIPAL (Outlet) */}
+        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 pt-3 pb-6 md:px-8 md:pt-4 md:pb-8">
           <AnimatePresence mode="wait">
             <Outlet />
           </AnimatePresence>
         </main>
 
-      </div>
-
-      {/* Modal de Edição de Perfil */}
-      <AnimatePresence>
-        {showProfileModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setShowProfileModal(false)}
-              className="absolute inset-0 bg-black/45 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-[480px] mx-4 z-10"
-            >
-              <div className={`border ${A.card} rounded-[24px] shadow-xl overflow-hidden`}>
+        {/* MODAL DE EDIÇÃO DE PERFIL — Luxury Pastel */}
+        <AnimatePresence>
+          {showProfileModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setShowProfileModal(false)}
+                className="absolute inset-0 bg-neutral-900/30 backdrop-blur-sm"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 15 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                className="relative w-full max-w-[480px] bg-white border border-[#EFE8DE] rounded-[28px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] overflow-hidden z-10"
+              >
                 {/* Header do Modal */}
-                  <div className={`flex items-center justify-between px-6 pt-6 pb-4 border-b ${A.border}`}>
-                  <div>
-                    <h2 className={`font-bold text-xl ${A.textPrimary}`}>Editar Perfil</h2>
-                    <p className={`text-xs ${A.textMuted} mt-0.5`}>
-                      Atualize suas informações pessoais e foto.
-                    </p>
+                <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#EFE8DE]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center">
+                      <Settings size={16} />
+                    </div>
+                    <div>
+                      <h2 className="font-bold text-lg text-[#18181B]">Editar Perfil</h2>
+                      <p className="text-[11px] text-[#6B6D76]">
+                        Personalize suas informações e foto.
+                      </p>
+                    </div>
                   </div>
                   <button
                     onClick={() => setShowProfileModal(false)}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${A.bgHover} ${A.textMuted} hover:text-brand-purple`}
+                    className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[#6B6D76] flex items-center justify-center transition-colors"
                   >
-                    <LogOut size={16} />
+                    <X size={15} />
                   </button>
                 </div>
 
-                {/* Corpo do Modal */}
-                <form onSubmit={handleUpdateProfileFromModal} className="p-6 space-y-6">
+                {/* Form de Perfil */}
+                <form onSubmit={handleUpdateProfileFromModal} className="p-6 space-y-5">
                   {/* Upload de Avatar */}
-                  <div className="flex flex-col items-center sm:flex-row gap-5 border-b pb-6 border-slate-200 dark:border-slate-700">
-                    <div className="relative group w-24 h-24 rounded-full overflow-hidden border-2 border-brand-purple shadow-md">
+                  <div className="flex items-center gap-4 p-3 bg-[#FAF7F2] rounded-2xl border border-[#EFE8DE]">
+                    <div className="relative group w-16 h-16 rounded-full overflow-hidden border border-[#EFE8DE] bg-white shadow-sm flex-shrink-0">
                       {modalImagePreview ? (
                         <img
                           src={modalImagePreview}
-                          alt="Avatar Preview"
+                          alt="Avatar"
                           className="object-cover w-full h-full"
                         />
                       ) : (
-                        <div className="w-full h-full bg-brand-purple/10 text-brand-purple flex items-center justify-center font-bold text-2xl">
+                        <div className="w-full h-full bg-pastel-purple text-[#3B0764] flex items-center justify-center font-bold text-xl">
                           {(modalName || currentUser?.email || 'U').charAt(0).toUpperCase()}
                         </div>
                       )}
-                      <label className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white text-[9px] font-bold cursor-pointer transition-opacity">
-                        <Camera size={18} className="mb-1" />
-                        Alterar Foto
+                      <label className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white text-[9px] font-bold cursor-pointer transition-opacity">
+                        <Camera size={14} className="mb-0.5" />
+                        Alterar
                         <input
                           type="file"
                           accept="image/*"
@@ -812,137 +689,114 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         />
                       </label>
                     </div>
-                    <div className="text-center sm:text-left space-y-1">
-                      <p className={`text-sm font-bold ${A.textPrimary}`}>Foto de Perfil</p>
-                      <p className={`text-xs ${A.textMuted}`}>
-                        Formatos aceitos: PNG, JPG ou WEBP. Tamanho máximo: 5MB.
+                    <div className="text-left">
+                      <p className="text-xs font-bold text-[#18181B]">Foto de Perfil</p>
+                      <p className="text-[10px] text-[#6B6D76] mt-0.5">
+                        PNG, JPG ou WEBP até 5MB.
                       </p>
                       {modalImageFile && (
-                        <span className="inline-block mt-1 px-2 py-0.5 bg-brand-purple/10 text-brand-purple text-[10px] font-bold rounded">
-                          Nova imagem selecionada
+                        <span className="inline-block mt-1 px-2 py-0.5 bg-pastel-ochre text-[#451A03] text-[9px] font-bold rounded-full border border-[#E5C294]">
+                          Nova foto selecionada
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Nome */}
+                  <div className="space-y-3">
                     <div className="space-y-1 text-left">
-                      <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                      <label className="text-[11px] font-bold text-[#6B6D76] uppercase tracking-wider">
                         Nome Completo
                       </label>
-                      <div className="relative">
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                          <History size={16} />
-                        </span>
-                        <input
-                          type="text"
-                          required
-                          value={modalName}
-                          onChange={(e) => setModalName(e.target.value)}
-                          placeholder="Seu nome"
-                          className={`w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border outline-none font-medium transition-all ${A.inputText}`}
-                        />
-                      </div>
+                      <input
+                        type="text"
+                        required
+                        value={modalName}
+                        onChange={(e) => setModalName(e.target.value)}
+                        placeholder="Seu nome"
+                        className="w-full px-4 py-2 text-xs rounded-xl border border-[#EFE8DE] bg-white outline-none font-medium focus:border-[#18181B] transition-all"
+                      />
                     </div>
 
-                    {/* Telefone */}
                     <div className="space-y-1 text-left">
-                      <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                      <label className="text-[11px] font-bold text-[#6B6D76] uppercase tracking-wider">
                         Telefone
                       </label>
-                      <div className="relative">
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                          <Bell size={16} />
-                        </span>
-                        <input
-                          type="text"
-                          value={modalPhone}
-                          onChange={(e) => setModalPhone(e.target.value)}
-                          placeholder="(00) 00000-0000"
-                          className={`w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border outline-none font-medium transition-all ${A.inputText}`}
-                        />
-                      </div>
+                      <input
+                        type="text"
+                        value={modalPhone}
+                        onChange={(e) => setModalPhone(e.target.value)}
+                        placeholder="(00) 00000-0000"
+                        className="w-full px-4 py-2 text-xs rounded-xl border border-[#EFE8DE] bg-white outline-none font-medium focus:border-[#18181B] transition-all"
+                      />
                     </div>
 
-                    {/* E-mail (Somente Leitura) */}
-                    <div className="space-y-1 text-left md:col-span-2">
-                      <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                        E-mail (Não pode ser alterado)
+                    <div className="space-y-1 text-left">
+                      <label className="text-[11px] font-bold text-[#6B6D76] uppercase tracking-wider">
+                        E-mail
                       </label>
                       <input
                         type="email"
                         disabled
                         value={currentUser?.email || ''}
-                        className={`w-full px-4 py-2.5 text-sm rounded-xl border outline-none font-medium opacity-50 cursor-not-allowed ${A.inputText}`}
+                        className="w-full px-4 py-2 text-xs rounded-xl border border-[#EFE8DE] bg-neutral-50 text-neutral-400 font-medium cursor-not-allowed"
                       />
                     </div>
                   </div>
 
                   {/* Alterar Senha */}
-                  <div className="border-t pt-5 border-slate-200 dark:border-slate-700 space-y-4">
+                  <div className="border-t border-[#EFE8DE] pt-4 space-y-3">
                     <label className="flex items-center space-x-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={changeModalPasswordChecked}
                         onChange={(e) => setChangeModalPasswordChecked(e.target.checked)}
-                        className="rounded border-gray-300 text-brand-purple focus:ring-brand-purple w-4 h-4"
+                        className="rounded border-neutral-300 text-[#18181B] focus:ring-[#18181B] w-3.5 h-3.5"
                       />
-                      <span className={`text-sm font-bold ${A.textPrimary}`}>Desejo alterar minha senha de acesso</span>
+                      <span className="text-xs font-semibold text-[#18181B]">Desejo alterar minha senha</span>
                     </label>
 
                     {changeModalPasswordChecked && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Nova Senha */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1 text-left">
-                          <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                          <label className="text-[10px] font-bold text-[#6B6D76] uppercase tracking-wider">
                             Nova Senha
                           </label>
                           <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                              <Lock size={16} />
-                            </span>
                             <input
                               type={showModalPassword ? 'text' : 'password'}
                               value={modalPassword}
                               onChange={(e) => setModalPassword(e.target.value)}
-                              placeholder="Mínimo 6 caracteres"
-                              autoComplete="new-password"
-                              className={`w-full pl-9 pr-9 py-2.5 text-sm rounded-xl border outline-none font-medium transition-all ${A.inputText}`}
+                              placeholder="Mínimo 6 dígitos"
+                              className="w-full pl-3 pr-8 py-2 text-xs rounded-xl border border-[#EFE8DE] bg-white outline-none font-medium focus:border-[#18181B]"
                             />
                             <button
                               type="button"
                               onClick={() => setShowModalPassword(!showModalPassword)}
-                              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#64748B] hover:text-brand-purple"
+                              className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[#9E9FA8] hover:text-[#18181B]"
                             >
-                              {showModalPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                              {showModalPassword ? <EyeOff size={13} /> : <Eye size={13} />}
                             </button>
                           </div>
                         </div>
 
-                        {/* Confirmar Senha */}
                         <div className="space-y-1 text-left">
-                          <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                            Confirmar Nova Senha
+                          <label className="text-[10px] font-bold text-[#6B6D76] uppercase tracking-wider">
+                            Confirmar
                           </label>
                           <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                              <Lock size={16} />
-                            </span>
                             <input
                               type={showModalConfirmPassword ? 'text' : 'password'}
                               value={modalConfirmPassword}
                               onChange={(e) => setModalConfirmPassword(e.target.value)}
-                              placeholder="Repita a nova senha"
-                              autoComplete="new-password"
-                              className={`w-full pl-9 pr-9 py-2.5 text-sm rounded-xl border outline-none font-medium transition-all ${A.inputText}`}
+                              placeholder="Repita a senha"
+                              className="w-full pl-3 pr-8 py-2 text-xs rounded-xl border border-[#EFE8DE] bg-white outline-none font-medium focus:border-[#18181B]"
                             />
                             <button
                               type="button"
                               onClick={() => setShowModalConfirmPassword(!showModalConfirmPassword)}
-                              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#64748B] hover:text-brand-purple"
+                              className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[#9E9FA8] hover:text-[#18181B]"
                             >
-                              {showModalConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                              {showModalConfirmPassword ? <EyeOff size={13} /> : <Eye size={13} />}
                             </button>
                           </div>
                         </div>
@@ -950,15 +804,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                     )}
                   </div>
 
-                  {/* Feedbacks */}
+                  {/* Mensagens de Feedback */}
                   {modalErrorMsg && (
-                    <div className="p-4 rounded-xl bg-rose-50 text-rose-700 border border-rose-100 text-xs text-left">
+                    <div className="p-3 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-xs text-left">
                       <p className="font-bold">⚠️ Erro</p>
                       <p>{modalErrorMsg}</p>
                     </div>
                   )}
                   {modalSuccessMsg && (
-                    <div className="p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-100 text-xs text-left">
+                    <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs text-left">
                       <p>✅ {modalSuccessMsg}</p>
                     </div>
                   )}
@@ -966,26 +820,25 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                   <button
                     type="submit"
                     disabled={isModalSaving}
-                    className="flex items-center gap-2 bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 px-5 rounded-xl font-semibold shadow-md transition-all active:scale-[0.98] cursor-pointer w-full justify-center"
+                    className="w-full py-2.5 px-5 rounded-full bg-[#18181B] hover:bg-black text-white text-xs font-semibold shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2"
                   >
                     {isModalSaving ? (
                       <>
-                        <RefreshCw size={16} className="animate-spin" /> Salvando...
+                        <RefreshCw size={14} className="animate-spin" /> Salvando...
                       </>
                     ) : (
                       <>
-                        <Check size={16} /> Salvar Alterações
+                        <Check size={14} /> Salvar Alterações
                       </>
                     )}
                   </button>
                 </form>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
 
-    </div>
+      </div>
     </DashboardContext.Provider>
   );
 };

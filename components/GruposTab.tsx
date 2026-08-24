@@ -13,7 +13,6 @@ import {
 
 interface Grupo {
   id: string;
-  bubble_id?: string;
   periodo_text: string;
   valor_number?: number;
   valorcota_number?: number;
@@ -21,6 +20,25 @@ interface Grupo {
   mesfinal_date?: string;
   encerrado_boolean: boolean;
 }
+
+const formatCurrencyInput = (value: string | number) => {
+  if (value === '' || value === null || value === undefined) return '';
+  const strValue = typeof value === 'number' ? Math.round(value * 100).toString() : String(value);
+  const cleanValue = strValue.replace(/\D/g, '');
+  if (!cleanValue) return '';
+  const numberValue = Number(cleanValue) / 100;
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  }).format(numberValue);
+};
+
+const parseCurrencyInputToNumber = (formattedValue: string): number | null => {
+  if (!formattedValue) return null;
+  const clean = formattedValue.replace(/\D/g, '');
+  if (!clean) return null;
+  return Number(clean) / 100;
+};
 
 const GruposTab: React.FC = () => {
   const ctx = useContext(DashboardContext)!;
@@ -58,8 +76,8 @@ const GruposTab: React.FC = () => {
   const handleEditClick = (grupo: Grupo) => {
     setSelectedGrupoId(grupo.id);
     setPeriodoText(grupo.periodo_text || '');
-    setValorMensal(grupo.valor_number !== null && grupo.valor_number !== undefined ? String(grupo.valor_number) : '');
-    setValorCota(grupo.valorcota_number !== null && grupo.valorcota_number !== undefined ? String(grupo.valorcota_number) : '');
+    setValorMensal(grupo.valor_number !== null && grupo.valor_number !== undefined ? formatCurrencyInput(grupo.valor_number) : '');
+    setValorCota(grupo.valorcota_number !== null && grupo.valorcota_number !== undefined ? formatCurrencyInput(grupo.valorcota_number) : '');
     setMesInicial(grupo.mesinicial_date ? grupo.mesinicial_date.substring(0, 10) : '');
     setMesFinal(grupo.mesfinal_date ? grupo.mesfinal_date.substring(0, 10) : '');
     setEncerrado(grupo.encerrado_boolean || false);
@@ -72,14 +90,17 @@ const GruposTab: React.FC = () => {
     if (!periodoText) return;
 
     try {
+      const valorMensalNum = parseCurrencyInputToNumber(valorMensal);
+      const valorCotaNum = parseCurrencyInputToNumber(valorCota);
+
       if (selectedGrupoId) {
         // Atualizar
         const { error } = await supabase
           .from('grupos')
           .update({
             periodo_text: periodoText,
-            valor_number: valorMensal ? parseFloat(valorMensal) : null,
-            valorcota_number: valorCota ? parseFloat(valorCota) : null,
+            valor_number: valorMensalNum,
+            valorcota_number: valorCotaNum,
             mesinicial_date: mesInicial ? mesInicial + 'T00:00:00Z' : null,
             mesfinal_date: mesFinal ? mesFinal + 'T00:00:00Z' : null,
             encerrado_boolean: encerrado,
@@ -98,8 +119,8 @@ const GruposTab: React.FC = () => {
           .insert([
             {
               periodo_text: periodoText,
-              valor_number: valorMensal ? parseFloat(valorMensal) : null,
-              valorcota_number: valorCota ? parseFloat(valorCota) : null,
+              valor_number: valorMensalNum,
+              valorcota_number: valorCotaNum,
               mesinicial_date: mesInicial ? mesInicial + 'T00:00:00Z' : null,
               mesfinal_date: mesFinal ? mesFinal + 'T00:00:00Z' : null,
               encerrado_boolean: encerrado,
@@ -190,25 +211,25 @@ const GruposTab: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6"
+      className="space-y-4"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
             Grupos de Consórcios
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
-            Monitore e organize os grupos de consórcios da MundoFitness.
+          <p className="text-xs sm:text-sm text-[#6B6D76]">
+            Monitore e organize os grupos de consórcios da Talyta Piqui Semi Joias.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           {gruposList.length > 0 && (
-            <div className={`flex items-center gap-1 p-1 rounded-full border ${A.border} ${A.card} shadow-sm`}>
+            <div className="flex items-center gap-1 p-1 rounded-full border border-[#EFE8DE] bg-white shadow-sm">
               <button
                 type="button"
                 onClick={() => setStatusFilter('todos')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer ${
-                  statusFilter === 'todos' ? 'bg-brand-purple text-white shadow-md shadow-brand-purple/20' : `${A.textMuted} ${A.bgHover} hover:text-textPrimary`
+                className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  statusFilter === 'todos' ? 'bg-[#18181B] text-white shadow-sm' : 'text-[#6B6D76] hover:bg-[#FAF7F2]'
                 }`}
               >
                 Todos
@@ -216,8 +237,8 @@ const GruposTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStatusFilter('ativos')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer ${
-                  statusFilter === 'ativos' ? 'bg-brand-purple text-white shadow-md shadow-brand-purple/20' : `${A.textMuted} ${A.bgHover} hover:text-textPrimary`
+                className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  statusFilter === 'ativos' ? 'bg-[#18181B] text-white shadow-sm' : 'text-[#6B6D76] hover:bg-[#FAF7F2]'
                 }`}
               >
                 Ativos
@@ -225,8 +246,8 @@ const GruposTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStatusFilter('encerrados')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer ${
-                  statusFilter === 'encerrados' ? 'bg-black text-white shadow-md' : `${A.textMuted} ${A.bgHover} hover:text-textPrimary`
+                className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  statusFilter === 'encerrados' ? 'bg-[#18181B] text-white shadow-sm' : 'text-[#6B6D76] hover:bg-[#FAF7F2]'
                 }`}
               >
                 Encerrados
@@ -238,46 +259,48 @@ const GruposTab: React.FC = () => {
               resetForm();
               setShowForm(true);
             }}
-            className="flex items-center gap-2 bg-brand-purple hover:bg-brand-purpleDark text-white py-2.5 px-4 rounded-xl font-semibold shadow-md shadow-brand-purple/15 transition-all active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-2 bg-[#18181B] hover:bg-[#27272A] text-white py-2.5 px-5 rounded-full text-xs font-bold shadow-sm transition-all active:scale-[0.98] cursor-pointer"
           >
-            <Plus size={18} /> Novo Grupo
+            <Plus size={16} /> Novo Grupo
           </button>
         </div>
       </div>
 
-      {/* Formulário de Criação/Edição */}
+      {/* Formulário de Criação/Edição — Luxury Pastel */}
       <AnimatePresence>
         {showForm && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className={`border ${A.card} rounded-[24px] p-6 overflow-hidden shadow-inner text-left`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="bg-white border border-[#EFE8DE] rounded-[28px] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] text-left"
           >
-            <div className="flex items-center justify-between gap-4 mb-6 pb-2">
-              <h3 className={`font-bold text-lg flex items-center gap-2 ${A.textPrimary}`}>
-                <FolderHeart className="text-brand-purple" size={20} />
+            <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-[#EFE8DE]">
+              <h3 className="font-bold text-base flex items-center gap-2.5 text-[#18181B]">
+                <div className="w-7 h-7 rounded-full bg-[#18181B] text-white flex items-center justify-center">
+                  <FolderHeart size={14} />
+                </div>
                 {selectedGrupoId ? `Editar Grupo: ${periodoText}` : 'Cadastrar Novo Grupo'}
               </h3>
               <div className="flex items-center gap-2.5">
-                <span className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Status
                 </span>
                 <button
                   type="button"
                   onClick={() => setEncerrado((prev) => !prev)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                    encerrado ? 'bg-slate-200 dark:bg-slate-700' : 'bg-emerald-500'
+                  className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
+                    encerrado ? 'bg-[#EFE8DE]' : 'bg-[#18181B]'
                   }`}
                   title={`Alterar status para ${encerrado ? 'Ativo' : 'Encerrado'}`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
-                      encerrado ? 'translate-x-1' : 'translate-x-6'
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform duration-200 ${
+                      encerrado ? 'translate-x-1' : 'translate-x-5'
                     }`}
                   />
                 </button>
-                <span className={`text-sm font-bold transition-colors duration-200 ${encerrado ? 'text-slate-400 dark:text-slate-500' : 'text-emerald-500'}`}>
+                <span className={`text-xs font-bold ${encerrado ? 'text-[#6B6D76]' : 'text-emerald-700'}`}>
                   {encerrado ? 'Encerrado' : 'Ativo'}
                 </span>
               </div>
@@ -285,7 +308,7 @@ const GruposTab: React.FC = () => {
 
             <form onSubmit={handleFormSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
               <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Período (Nome/Descrição)
                 </label>
                 <input
@@ -294,75 +317,75 @@ const GruposTab: React.FC = () => {
                   placeholder="Ex: Grupo A - Manhã"
                   value={periodoText}
                   onChange={(e) => setPeriodoText(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Valor da Cota (R$)
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="numeric"
                   required
-                  placeholder="0,00"
+                  placeholder="R$ 0,00"
                   value={valorCota}
-                  onChange={(e) => setValorCota(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  onChange={(e) => setValorCota(formatCurrencyInput(e.target.value))}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-4 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Valor Mensal (R$)
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="numeric"
                   required
-                  placeholder="0,00"
+                  placeholder="R$ 0,00"
                   value={valorMensal}
-                  onChange={(e) => setValorMensal(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  onChange={(e) => setValorMensal(formatCurrencyInput(e.target.value))}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-6 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Mês Inicial
                 </label>
                 <input
                   type="date"
                   value={mesInicial}
                   onChange={(e) => setMesInicial(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
               <div className="col-span-12 md:col-span-6 space-y-1">
-                <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D76]">
                   Mês Final
                 </label>
                 <input
                   type="date"
                   value={mesFinal}
                   onChange={(e) => setMesFinal(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                  className="w-full p-2.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] outline-none text-xs font-medium text-[#18181B] focus:border-[#18181B]"
                 />
               </div>
 
-              <div className="col-span-12 flex justify-end gap-2 mt-2">
+              <div className="col-span-12 flex justify-end gap-2 mt-3 pt-3 border-t border-[#EFE8DE]">
                 <button
                   type="button"
                   onClick={resetForm}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all`}
+                  className="px-5 py-2 rounded-full text-xs font-bold text-[#6B6D76] hover:bg-[#FAF7F2] transition-all"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer"
+                  className="bg-[#18181B] hover:bg-[#27272A] text-white px-6 py-2 rounded-full text-xs font-bold shadow-sm cursor-pointer"
                 >
                   Salvar
                 </button>
@@ -374,48 +397,48 @@ const GruposTab: React.FC = () => {
 
       {/* Barra de Filtros e Busca */}
       {gruposList.length > 0 && (
-        <div className={`flex flex-col xl:flex-row gap-4 items-center justify-between p-5 rounded-[24px] border ${A.card} shadow-sm transition-all text-left`}>
+        <div className="flex flex-col xl:flex-row gap-4 items-center justify-between p-4 rounded-[24px] border border-[#EFE8DE] bg-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] transition-all text-left">
           <div className="relative w-full xl:w-[420px]">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
-              <Search size={18} />
+            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-[#9E9FA8]">
+              <Search size={16} />
             </span>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por período, cota ou valor mensal..."
-              className={`w-full pl-11 pr-10 py-3 text-sm rounded-2xl border ${A.inputText} outline-none focus:ring-2 focus:border-transparent transition-all shadow-sm`}
+              className="w-full pl-11 pr-10 py-2.5 text-xs rounded-full border border-[#EFE8DE] bg-[#FAF7F2] text-[#18181B] outline-none focus:border-[#18181B] transition-all"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#9E9FA8] hover:text-[#18181B] transition-colors cursor-pointer"
                 title="Limpar busca"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-bold w-full xl:w-auto xl:justify-end">
-            <div className="flex items-center gap-2">
-              <span className={A.textMuted}>Ordenar por:</span>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold w-full xl:w-auto xl:justify-end">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[#6B6D76]">Ordenar:</span>
               <select
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value)}
-                className={`p-2 rounded-xl border outline-none text-xs font-bold cursor-pointer transition-all ${A.inputText}`}
+                className="px-3 py-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] text-[#18181B] outline-none text-xs font-semibold cursor-pointer"
               >
                 <option value="periodo_text">Nome período</option>
                 <option value="mesinicial_date">Data Início</option>
                 <option value="mesfinal_date">Data término</option>
               </select>
             </div>
-            <div className="flex items-center gap-2">
-              <span className={A.textMuted}>Ordem:</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[#6B6D76]">Ordem:</span>
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                className={`p-2 rounded-xl border outline-none text-xs font-bold cursor-pointer transition-all ${A.inputText}`}
+                className="px-3 py-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] text-[#18181B] outline-none text-xs font-semibold cursor-pointer"
               >
                 <option value="asc">Ascendente</option>
                 <option value="desc">Descendente</option>
@@ -436,7 +459,7 @@ const GruposTab: React.FC = () => {
               Nenhum grupo cadastrado
             </span>
             <span className={`text-xs ${A.textMuted}`}>
-              Acesse as Configurações &gt; Importação para carregar os grupos do Bubble.io ou crie um grupo novo acima.
+              Clique em "+ Novo Grupo" acima para criar e iniciar um novo grupo de consórcio.
             </span>
           </div>
         </div>

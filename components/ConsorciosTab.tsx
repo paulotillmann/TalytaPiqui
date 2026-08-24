@@ -22,7 +22,6 @@ import {
 
 interface Grupo {
   id: string;
-  bubble_id?: string;
   periodo_text: string;
   valor_number?: number;
   valorcota_number?: number;
@@ -35,7 +34,6 @@ interface Consorcio {
   id: string;
   grupo_id: string;
   cliente_id: string;
-  bubble_id?: string;
   cotano_number?: number;
   dataretirada_date?: string;
   vencimentodia_number?: number;
@@ -910,21 +908,21 @@ const ConsorciosTab: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6 text-left"
+      className="space-y-4 text-left"
     >
-      {/* Cabeçalho com Filtro de Mês/Ano */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2 text-left w-full">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+      {/* Cabeçalho com Filtro de Mês/Ano — Luxury Pastel */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-left w-full">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
             Consórcios
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
+          <p className="text-xs sm:text-sm text-[#6B6D76]">
             Visualize e gerencie as cotas de consórcios dos clientes
           </p>
         </div>
 
         {/* Contêiner de Filtros */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Filtro de Cliente */}
           <div className="relative inline-block">
             <button
@@ -932,14 +930,18 @@ const ConsorciosTab: React.FC = () => {
                 setShowClientFilterPopover(!showClientFilterPopover);
                 setShowFilterCalendarPopover(false);
               }}
-              className={`flex items-center gap-2.5 px-4 py-2 text-xs font-semibold rounded-full border ${A.border} ${A.card} ${A.bgHover} ${A.textPrimary} transition-all shadow-sm cursor-pointer`}
+              className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all shadow-sm cursor-pointer ${
+                selectedFilterClienteId
+                  ? 'bg-[#18181B] text-white border-[#18181B]'
+                  : 'bg-white text-[#18181B] border-[#EFE8DE] hover:bg-[#FAF7F2]'
+              }`}
             >
-              <Filter size={14} className={selectedFilterClienteId ? "text-brand-purple" : "text-[#64748B] flex-shrink-0"} />
-              <span className={A.textPrimary}>
+              <Filter size={13} className={selectedFilterClienteId ? "text-white" : "text-[#6B6D76] flex-shrink-0"} />
+              <span>
                 {selectedFilterClienteId ? (
                   <>
                     Cliente:{' '}
-                    <span className="text-brand-purple font-bold">
+                    <span className="font-bold">
                       {clientesList.find((c) => c.id === selectedFilterClienteId)?.name || 'Selecionado'}
                     </span>
                   </>
@@ -948,7 +950,7 @@ const ConsorciosTab: React.FC = () => {
                 )}
               </span>
               <svg
-                className={`w-4 h-4 ml-1 text-slate-400 transition-transform ${showClientFilterPopover ? 'rotate-180' : ''}`}
+                className={`w-3.5 h-3.5 ml-0.5 text-[#9E9FA8] transition-transform ${showClientFilterPopover ? 'rotate-180' : ''}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -963,14 +965,14 @@ const ConsorciosTab: React.FC = () => {
 
             {showClientFilterPopover && (
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                className={`absolute right-0 mt-2 w-72 p-4 rounded-[20px] border ${A.border} ${A.card} shadow-xl z-50 text-left space-y-3`}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                className="absolute right-0 mt-2 w-72 p-4 rounded-[24px] border border-[#EFE8DE] bg-white shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 text-left space-y-3"
               >
                 {/* Busca */}
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#9E9FA8]">
                     <Search size={12} />
                   </span>
                   <input
@@ -978,14 +980,14 @@ const ConsorciosTab: React.FC = () => {
                     placeholder="Buscar cliente..."
                     value={clientFilterQuery}
                     onChange={(e) => setClientFilterQuery(e.target.value)}
-                    className={`w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-1 focus:ring-brand-purple focus:border-transparent transition-all`}
+                    className="w-full pl-8 pr-7 py-1.5 text-xs rounded-full border border-[#EFE8DE] bg-[#FAF7F2] text-[#18181B] outline-none focus:border-[#18181B] transition-all"
                     autoFocus
                   />
                   {clientFilterQuery && (
                     <button
                       type="button"
                       onClick={() => setClientFilterQuery('')}
-                      className="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className="absolute inset-y-0 right-0 flex items-center pr-2 text-[#9E9FA8] hover:text-[#18181B] transition-colors"
                     >
                       <X size={10} />
                     </button>
@@ -995,7 +997,7 @@ const ConsorciosTab: React.FC = () => {
                 {/* Lista de Clientes */}
                 <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
                   {filteredFilterClientes.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-400">
+                    <div className="p-4 text-center text-xs text-[#6B6D76]">
                       Nenhum cliente encontrado
                     </div>
                   ) : (
@@ -1011,8 +1013,8 @@ const ConsorciosTab: React.FC = () => {
                           }}
                           className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-all ${
                             isSelected
-                              ? 'bg-brand-purple text-white font-bold'
-                              : `hover:bg-slate-100 dark:hover:bg-slate-800 ${A.textPrimary}`
+                              ? 'bg-[#18181B] text-white font-bold'
+                              : 'hover:bg-[#FAF7F2] text-[#18181B]'
                           }`}
                         >
                           {cli.name}
@@ -1030,7 +1032,7 @@ const ConsorciosTab: React.FC = () => {
                     setClientFilterQuery('');
                     setShowClientFilterPopover(false);
                   }}
-                  className={`w-full py-2 text-center text-xs font-bold rounded-xl border border-dashed ${A.border} text-[#64748B] hover:text-[#0F172A] dark:hover:text-slate-200 transition-all cursor-pointer`}
+                  className="w-full py-2 text-center text-xs font-bold rounded-full border border-[#EFE8DE] text-[#6B6D76] hover:bg-[#FAF7F2] transition-all cursor-pointer"
                 >
                   Todos os Clientes
                 </button>
@@ -1045,13 +1047,17 @@ const ConsorciosTab: React.FC = () => {
                 setShowFilterCalendarPopover(!showFilterCalendarPopover);
                 setShowClientFilterPopover(false);
               }}
-              className={`flex items-center gap-2.5 px-4 py-2 text-xs font-semibold rounded-full border ${A.border} ${A.card} ${A.bgHover} ${A.textPrimary} transition-all shadow-sm cursor-pointer`}
+              className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all shadow-sm cursor-pointer ${
+                isFilterActive
+                  ? 'bg-[#18181B] text-white border-[#18181B]'
+                  : 'bg-white text-[#18181B] border-[#EFE8DE] hover:bg-[#FAF7F2]'
+              }`}
             >
-              <Calendar size={14} className="text-[#64748B] flex-shrink-0" />
-              <span className={A.textPrimary}>
+              <Calendar size={13} className={isFilterActive ? "text-white" : "text-[#6B6D76] flex-shrink-0"} />
+              <span>
                 {isFilterActive ? (
                   <>
-                    <span className="text-brand-purple font-bold">
+                    <span className="font-bold">
                       {`01 - ${new Date(filterYear, filterMonth + 1, 0).getDate()} `}
                     </span>
                     {`${['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][filterMonth]} ${filterYear}`}
@@ -1061,7 +1067,7 @@ const ConsorciosTab: React.FC = () => {
                 )}
               </span>
               <svg
-                className={`w-4 h-4 ml-1 text-slate-400 transition-transform ${showFilterCalendarPopover ? 'rotate-180' : ''}`}
+                className={`w-3.5 h-3.5 ml-0.5 text-[#9E9FA8] transition-transform ${showFilterCalendarPopover ? 'rotate-180' : ''}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -1076,31 +1082,31 @@ const ConsorciosTab: React.FC = () => {
 
             {showFilterCalendarPopover && (
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                className={`absolute right-0 mt-2 w-72 p-4 rounded-[20px] border ${A.border} ${A.card} shadow-xl z-50 text-left space-y-4`}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                className="absolute right-0 mt-2 w-72 p-4 rounded-[24px] border border-[#EFE8DE] bg-white shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 text-left space-y-3"
               >
                 {/* Seleção de Ano */}
-                <div className="flex items-center justify-between border-b border-dashed pb-2 border-slate-200 dark:border-slate-700/50">
+                <div className="flex items-center justify-between border-b border-[#EFE8DE] pb-2 font-bold text-sm">
                   <button
                     type="button"
                     onClick={() => setFilterYear((y) => y - 1)}
-                    className={`p-1.5 rounded-lg ${A.bgHover} ${A.textPrimary} transition-all`}
+                    className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] text-[#18181B] transition-all"
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={14} />
                   </button>
-                  <span className={`font-bold text-sm ${A.textPrimary}`}>{filterYear}</span>
+                  <span className="font-bold text-sm text-[#18181B]">{filterYear}</span>
                   <button
                     type="button"
                     onClick={() => setFilterYear((y) => y + 1)}
-                    className={`p-1.5 rounded-lg ${A.bgHover} ${A.textPrimary} transition-all`}
+                    className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] text-[#18181B] transition-all"
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={14} />
                   </button>
                 </div>
 
-                {/* Grade de Meses */}
+                {/* Grid 3x4 de Meses */}
                 <div className="grid grid-cols-3 gap-1.5">
                   {['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'].map((mName, mIdx) => {
                     const isSelected = isFilterActive && filterMonth === mIdx;
@@ -1113,10 +1119,11 @@ const ConsorciosTab: React.FC = () => {
                           setIsFilterActive(true);
                           setShowFilterCalendarPopover(false);
                         }}
-                        className={`py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${isSelected
-                          ? 'bg-brand-purple text-white shadow-md shadow-brand-purple/20'
-                          : `border border-transparent ${A.bgHover} ${A.textPrimary}`
-                          }`}
+                        className={`py-1.5 text-xs font-semibold rounded-full transition-all ${
+                          isSelected
+                            ? 'bg-[#18181B] text-white shadow-sm font-bold'
+                            : 'hover:bg-[#FAF7F2] text-[#18181B]'
+                        }`}
                       >
                         {mName}
                       </button>
@@ -1131,7 +1138,7 @@ const ConsorciosTab: React.FC = () => {
                     setIsFilterActive(false);
                     setShowFilterCalendarPopover(false);
                   }}
-                  className={`w-full py-2 text-center text-xs font-bold rounded-xl border border-dashed ${A.border} text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer`}
+                  className="w-full py-2 text-center text-xs font-bold rounded-full border border-[#EFE8DE] text-[#6B6D76] hover:bg-[#FAF7F2] transition-all cursor-pointer"
                 >
                   Todos os Períodos
                 </button>
@@ -1141,194 +1148,182 @@ const ConsorciosTab: React.FC = () => {
         </div>
       </div>
 
-      {/* Cards de Estatísticas Gerais */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 select-none">
-        {/* Card 1: Total Aberto (Ativos) */}
+      {/* Cards de Estatísticas Gerais — Luxury Pastel */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 select-none">
+        {/* Card 1: Total Aberto (Ativos) — Pastel Peach */}
         <motion.div
-          whileHover={{ y: -3, scale: 1.01 }}
+          whileHover={{ y: -3 }}
           onClick={() => {
             setOpenInstallmentsScope('ativos');
             setShowOpenInstallmentsModal(true);
           }}
-          className="relative overflow-hidden p-4 border border-purple-200 rounded-[24px] shadow-sm flex flex-col justify-between min-h-[120px] transition-all duration-200 text-purple-950 cursor-pointer shadow-sm hover:shadow-md"
-          style={{ backgroundColor: '#EFE0F8' }}
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#ED9781] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-peach text-[#4C0519] cursor-pointer"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#4C0519]/70 uppercase truncate">
               Total Aberto (Ativos)
             </span>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-orange-600">
-              <Calendar size={16} />
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#4C0519]">
+              <Calendar size={13} />
             </div>
           </div>
-          <div className="my-2 z-10">
-            <span className="text-2xl font-black tracking-tight text-purple-955 block truncate">
+          <div className="my-1 z-10">
+            <span className="text-xl font-extrabold tracking-tight text-[#4C0519] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(activeGroupsTotals.totalAPagar)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 z-10 truncate">
-            <Calendar size={14} className="flex-shrink-0" />
-            <span className="truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#4C0519]/80 z-10 truncate">
+            <Calendar size={12} className="flex-shrink-0" />
+            <span className="truncate text-[10.5px]">
               {activeGroupsTotals.totalAPagarCount} aberta{activeGroupsTotals.totalAPagarCount === 1 ? '' : 's'} {filterPeriodLabel}
             </span>
           </div>
-          <Calendar size={72} className="absolute -right-3 -bottom-3 text-orange-500/5 pointer-events-none z-0" />
         </motion.div>
 
-        {/* Card 2: Total Pago (Ativos) */}
+        {/* Card 2: Total Pago (Ativos) — Pastel Mint */}
         <motion.div
-          whileHover={{ y: -3, scale: 1.01 }}
-          className="relative overflow-hidden p-4 border border-purple-200 rounded-[24px] shadow-sm flex flex-col justify-between min-h-[120px] transition-all duration-200 text-purple-950"
-          style={{ backgroundColor: '#EFE0F8' }}
+          whileHover={{ y: -3 }}
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#93E5BD] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-mint text-[#064E3B]"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#064E3B]/70 uppercase truncate">
               Total Pago (Ativos)
             </span>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-emerald-600">
-              <CircleCheck size={16} />
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#064E3B]">
+              <CircleCheck size={13} />
             </div>
           </div>
-          <div className="my-2 z-10">
-            <span className="text-2xl font-black tracking-tight text-purple-955 block truncate">
+          <div className="my-1 z-10">
+            <span className="text-xl font-extrabold tracking-tight text-[#064E3B] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(activeGroupsTotals.totalPago)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 z-10 truncate">
-            <CircleCheck size={14} className="flex-shrink-0" />
-            <span className="truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#064E3B]/80 z-10 truncate">
+            <CircleCheck size={12} className="flex-shrink-0" />
+            <span className="truncate text-[10.5px]">
               {activeGroupsTotals.totalPagoCount} paga{activeGroupsTotals.totalPagoCount === 1 ? '' : 's'} {filterPeriodLabel}
             </span>
           </div>
-          <CircleCheck size={72} className="absolute -right-3 -bottom-3 text-emerald-500/5 pointer-events-none z-0" />
         </motion.div>
 
-        {/* Card 3: Em Aberto (Grupo) */}
+        {/* Card 3: Em Aberto (Grupo) — Pastel Ochre */}
         <motion.div
-          whileHover={{ y: -3, scale: 1.01 }}
+          whileHover={{ y: -3 }}
           onClick={() => {
             if (selectedGrupoId) {
               setOpenInstallmentsScope('grupo');
               setShowOpenInstallmentsModal(true);
             }
           }}
-          className={`relative overflow-hidden p-4 border border-purple-200 rounded-[24px] shadow-sm flex flex-col justify-between min-h-[120px] transition-all duration-200 text-purple-950 ${
-            selectedGrupoId ? 'cursor-pointer shadow-sm hover:shadow-md' : ''
+          className={`relative overflow-hidden p-3.5 sm:p-4 border border-[#E5C294] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-ochre text-[#451A03] ${
+            selectedGrupoId ? 'cursor-pointer' : ''
           }`}
-          style={{ backgroundColor: '#EFE0F8' }}
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#451A03]/70 uppercase truncate">
               Em Aberto (Grupo)
             </span>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-orange-600">
-              <Calendar size={16} />
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#451A03]">
+              <Calendar size={13} />
             </div>
           </div>
-          <div className="my-2 z-10">
-            <span className="text-2xl font-black tracking-tight text-purple-955 block truncate">
+          <div className="my-1 z-10">
+            <span className="text-xl font-extrabold tracking-tight text-[#451A03] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(grupoTotals.totalAPagar)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 z-10 truncate">
-            <Calendar size={14} className="flex-shrink-0" />
-            <span className="truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#451A03]/80 z-10 truncate">
+            <Calendar size={12} className="flex-shrink-0" />
+            <span className="truncate text-[10.5px]">
               {grupoTotals.totalAPagarCount} aberta{grupoTotals.totalAPagarCount === 1 ? '' : 's'} {filterPeriodLabel}
             </span>
           </div>
-          <Calendar size={72} className="absolute -right-3 -bottom-3 text-orange-500/5 pointer-events-none z-0" />
         </motion.div>
 
-        {/* Card 4: Pagos (Grupo) */}
+        {/* Card 4: Pagos (Grupo) — Pastel Blue */}
         <motion.div
-          whileHover={{ y: -3, scale: 1.01 }}
-          className="relative overflow-hidden p-4 border border-purple-200 rounded-[24px] shadow-sm flex flex-col justify-between min-h-[120px] transition-all duration-200 text-purple-950"
-          style={{ backgroundColor: '#EFE0F8' }}
+          whileHover={{ y: -3 }}
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#9DC0F5] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-blue text-[#082F49]"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#082F49]/70 uppercase truncate">
               Pagos (Grupo)
             </span>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-emerald-600">
-              <CircleCheck size={16} />
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#082F49]">
+              <CircleCheck size={13} />
             </div>
           </div>
-          <div className="my-2 z-10">
-            <span className="text-2xl font-black tracking-tight text-purple-955 block truncate">
+          <div className="my-1 z-10">
+            <span className="text-xl font-extrabold tracking-tight text-[#082F49] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(grupoTotals.totalPago)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 z-10 truncate">
-            <CircleCheck size={14} className="flex-shrink-0" />
-            <span className="truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#082F49]/80 z-10 truncate">
+            <CircleCheck size={12} className="flex-shrink-0" />
+            <span className="truncate text-[10.5px]">
               {grupoTotals.totalPagoCount} paga{grupoTotals.totalPagoCount === 1 ? '' : 's'} {filterPeriodLabel}
             </span>
           </div>
-          <CircleCheck size={72} className="absolute -right-3 -bottom-3 text-emerald-500/5 pointer-events-none z-0" />
         </motion.div>
 
-        {/* Card 5: Retirada do Mês */}
+        {/* Card 5: Retirada do Mês — Pastel Peach */}
         <motion.div
-          whileHover={{ y: -3, scale: 1.01 }}
-          className="relative overflow-hidden p-4 border border-purple-200 rounded-[24px] shadow-sm flex flex-col justify-between min-h-[120px] transition-all duration-200 text-purple-950"
-          style={{ backgroundColor: '#EFE0F8' }}
+          whileHover={{ y: -3 }}
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#ED9781] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-peach text-[#4C0519]"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
-              RETIRADA DO MÊS ({['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][targetMonth]}/{String(targetYear).substring(2)})
+            <span className="text-[9.5px] tracking-wider font-bold text-[#4C0519]/70 uppercase truncate">
+              RETIRADA ({['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][targetMonth]}/{String(targetYear).substring(2)})
             </span>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-[#7C3AED]">
-              <ArrowUpRight size={16} />
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#4C0519]">
+              <ArrowUpRight size={13} />
             </div>
           </div>
-          <div className="my-2 z-10 space-y-1">
+          <div className="my-1 z-10 space-y-0.5">
             {clienteRetiradaMesObj ? (
               <>
-                <span style={{ fontSize: '16pt' }} className="font-extrabold text-purple-955 block line-clamp-1 leading-tight">
+                <span className="text-sm font-extrabold text-[#4C0519] block line-clamp-1 leading-tight">
                   {clienteRetiradaMesObj.clientes?.nome}
                 </span>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs">
-                  {/* Status de Pagamento */}
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-[10px]">
                   <div className="flex items-center">
                     {clienteContempladoStatus === 'atraso' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-[#FDF2F0] text-[#4C0519] border border-[#ED9781]/40">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#4C0519]" />
                         Em Atraso
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-pastel-mint text-[#064E3B] border border-[#93E5BD]/40">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#064E3B]" />
                         Em Dia
                       </span>
                     )}
                   </div>
-                  
-                  <span className="text-purple-300 dark:text-purple-700 font-bold text-[11px]">•</span>
+                  <span className="text-[#4C0519]/40 font-bold text-[10px]">•</span>
                   
                   {/* Data de Retirada */}
-                  <span className="text-[11px] font-bold text-purple-900/60">
+                  <span className="text-[10px] font-bold text-[#4C0519]/70">
                     Retirada:{' '}
-                    <span className="text-brand-purple font-extrabold">
+                    <span className="text-[#4C0519] font-extrabold text-[10.5px]">
                       {formatRetiradaDate(clienteRetiradaMesObj.dataretirada_date)}
                     </span>
                   </span>
                 </div>
               </>
             ) : (
-              <span className="text-sm font-medium text-purple-900/50 block italic">
+              <span className="text-xs font-medium text-[#4C0519]/60 block italic">
                 Nenhuma retirada
               </span>
             )}
           </div>
           {!clienteRetiradaMesObj && (
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#7C3AED] z-10 truncate">
-              <Calendar size={14} className="flex-shrink-0" />
+            <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#4C0519]/80 z-10 truncate">
+              <Calendar size={12} className="flex-shrink-0" />
               <span className="truncate">
                 {['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][targetMonth]} de {targetYear}
               </span>
             </div>
           )}
-          <ArrowUpRight size={72} className="absolute -right-3 -bottom-3 text-purple-500/5 pointer-events-none z-0" />
         </motion.div>
       </div>
 
@@ -1341,21 +1336,21 @@ const ConsorciosTab: React.FC = () => {
               <h2 className={`font-bold text-base whitespace-nowrap ${A.textPrimary}`}>
                 {gruposFilterType === 'todos' ? 'Todos os Grupos' : gruposFilterType === 'ativos' ? 'Grupos Ativos' : 'Grupos Encerrados'}
               </h2>
-              <span className="text-xs font-bold bg-[#7c3aed]/10 text-[#7c3aed] dark:bg-[#7c3aed]/20 dark:text-[#7c3aed] px-2.5 py-1 rounded-full border border-[#7c3aed]/20 dark:border-[#7c3aed]/20">
+              <span className="text-xs font-bold bg-[#18181B]/10 text-[#18181B] px-2.5 py-1 rounded-full border border-[#18181B]/20">
                 {filteredGruposList.length} {filteredGruposList.length === 1 ? 'grupo' : 'grupos'}
               </span>
             </div>
             <div className={`flex items-center gap-0.5 p-0.5 rounded-lg border ${A.border} ${A.card} shadow-sm`}>
               <button
                 onClick={() => setGruposFilterType('ativos')}
-                className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${gruposFilterType === 'ativos' ? 'bg-[#7C3AED] text-white shadow-sm' : `${A.textMuted} hover:text-[#0F172A]`
+                className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${gruposFilterType === 'ativos' ? 'bg-[#18181B] text-white shadow-sm' : `${A.textMuted} hover:text-[#0F172A]`
                   }`}
               >
                 Ativos
               </button>
               <button
                 onClick={() => setGruposFilterType('todos')}
-                className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${gruposFilterType === 'todos' ? 'bg-[#7C3AED] text-white shadow-sm' : `${A.textMuted} hover:text-[#0F172A]`
+                className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${gruposFilterType === 'todos' ? 'bg-[#18181B] text-white shadow-sm' : `${A.textMuted} hover:text-[#0F172A]`
                   }`}
               >
                 Todos
@@ -1378,7 +1373,7 @@ const ConsorciosTab: React.FC = () => {
                 placeholder="Buscar por grupo ou cliente..."
                 value={searchGrupo}
                 onChange={(e) => setSearchGrupo(e.target.value)}
-                className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-1 focus:ring-brand-purple focus:border-transparent transition-all`}
+                className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-1 focus:ring-[#18181B] focus:border-transparent transition-all`}
               />
               {searchGrupo && (
                 <button
@@ -1415,7 +1410,7 @@ const ConsorciosTab: React.FC = () => {
                       key={g.id}
                       onClick={() => setSelectedGrupoId(g.id)}
                       className={`p-5 rounded-[24px] border text-left cursor-pointer transition-all duration-200 ${isSelected
-                        ? 'border-brand-purple bg-brand-purple/5 shadow-sm'
+                        ? 'border-[#18181B] bg-[#FAF7F2] shadow-sm'
                         : `border-slate-200 dark:border-slate-700 ${A.bgHover} hover:border-slate-300 dark:hover:border-slate-600`
                         }`}
                     >
@@ -1435,7 +1430,7 @@ const ConsorciosTab: React.FC = () => {
                         {/* Coluna esquerda */}
                         <div>
                           <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Valor da Cota</p>
-                          <p className="font-extrabold text-[#7C3AED] dark:text-[#a855f7] text-[15px]">{valorCotaF}</p>
+                          <p className={`font-extrabold text-[15px] ${A.textPrimary}`}>{valorCotaF}</p>
                         </div>
 
                         {/* Coluna direita */}
@@ -1460,8 +1455,7 @@ const ConsorciosTab: React.FC = () => {
                 <>
                   Cotas do Grupo:{' '}
                   <span
-                    style={{ backgroundColor: 'rgba(124, 58, 237, 0.1)', color: '#7C3AED', fontSize: '12px' }}
-                    className="px-2 py-0.5 rounded-full font-bold inline-block border border-[#7C3AED]/20"
+                    className="px-2 py-0.5 rounded-full font-bold inline-block border border-[#18181B]/20 bg-[#18181B]/10 text-[#18181B] text-xs"
                   >
                     {selectedGrupoObj.periodo_text}
                   </span>
@@ -1471,14 +1465,14 @@ const ConsorciosTab: React.FC = () => {
               )}
             </h2>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold bg-[#7c3aed]/10 text-[#7c3aed] dark:bg-[#7c3aed]/20 dark:text-[#7c3aed] px-2.5 py-1 rounded-full border border-[#7c3aed]/20 dark:border-[#7c3aed]/20">
+              <span className="text-xs font-bold bg-[#18181B]/10 text-[#18181B] px-2.5 py-1 rounded-full border border-[#18181B]/20">
                 {filteredConsorciosList.length} clientes
               </span>
               {selectedGrupoId && (
                 <button
                   type="button"
                   onClick={handleAddCotaClick}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-lg transition-all shadow-sm shadow-brand-purple/10 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm cursor-pointer"
                 >
                   <Plus size={14} />
                   Incluir Cliente
@@ -1502,7 +1496,7 @@ const ConsorciosTab: React.FC = () => {
                 placeholder="Buscar cota ou nome..."
                 value={searchCota}
                 onChange={(e) => setSearchCota(e.target.value)}
-                className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-1 focus:ring-brand-purple focus:border-transparent transition-all`}
+                className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border ${A.inputText} outline-none focus:ring-1 focus:ring-[#18181B] focus:border-transparent transition-all`}
               />
               {searchCota && (
                 <button
@@ -1584,7 +1578,7 @@ const ConsorciosTab: React.FC = () => {
                                 setSelectedClienteNome(clientName);
                               }
                             }}
-                            className={`border-b ${A.border} ${A.tableRowHover} cursor-pointer transition-colors ${isSelected ? 'bg-brand-purple/5' : ''
+                            className={`border-b ${A.border} ${A.tableRowHover} cursor-pointer transition-colors ${isSelected ? 'bg-[#FAF7F2]' : ''
                               }`}
                           >
                             <td className={`p-3 text-sm font-bold text-center align-middle ${A.textPrimary}`}>
@@ -1592,7 +1586,7 @@ const ConsorciosTab: React.FC = () => {
                             </td>
                             <td className={`p-3 ${A.textPrimary} align-middle`}>
                               <div className="flex items-center gap-2 font-bold text-sm">
-                                <Briefcase className="text-brand-purple flex-shrink-0" size={16} />
+                                <Briefcase className="text-[#18181B] flex-shrink-0" size={16} />
                                 {clientName}
                               </div>
                               <div className="flex flex-col gap-0.5 mt-1 pl-[20px]">
@@ -1672,8 +1666,7 @@ const ConsorciosTab: React.FC = () => {
                   <>
                     Histórico:{' '}
                     <span
-                      style={{ backgroundColor: 'rgba(124, 58, 237, 0.1)', color: '#7C3AED', fontSize: '12px' }}
-                      className="px-2 py-0.5 rounded-full font-bold inline-block border border-[#7C3AED]/20"
+                      className="px-2 py-0.5 rounded-full font-bold inline-block border border-[#18181B]/20 bg-[#18181B]/10 text-[#18181B] text-xs"
                     >
                       {selectedClienteNome}
                     </span>
@@ -1694,7 +1687,7 @@ const ConsorciosTab: React.FC = () => {
                   setNewParcelasMesInicial(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
                   setShowGerarParcelasModal(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-lg transition-all shadow-sm shadow-brand-purple/10 flex-shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm flex-shrink-0 cursor-pointer"
               >
                 <Calendar size={14} />
                 Gerar Parcelas
@@ -1708,57 +1701,55 @@ const ConsorciosTab: React.FC = () => {
               {/* Card 1: A Pagar */}
               <motion.div
                 whileHover={{ y: -3, scale: 1.01 }}
-                className="relative overflow-hidden p-3 border border-purple-200 rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 text-purple-950"
-                style={{ backgroundColor: '#EFE0F8' }}
+                className="relative overflow-hidden p-3 border border-[#ED9781] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-pastel-peach text-[#4C0519]"
               >
                 <div className="flex justify-between items-start z-10 gap-1">
-                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
+                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#4C0519]/70 uppercase truncate">
                     A Pagar
                   </span>
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-orange-600">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#4C0519]">
                     <Calendar size={12} />
                   </div>
                 </div>
                 <div className="my-1.5 z-10">
-                  <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-purple-955 block truncate">
+                  <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-[#4C0519] block truncate">
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totals.totalAPagar)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-orange-600 z-10 truncate">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-[#4C0519] z-10 truncate">
                   <Calendar size={12} />
                   <span className="truncate">
                     {totals.totalAPagarCount} aberta{totals.totalAPagarCount === 1 ? '' : 's'}
                   </span>
                 </div>
-                <Calendar size={64} className="absolute -right-2 -bottom-2 text-orange-500/5 pointer-events-none z-0" />
+                <Calendar size={64} className="absolute -right-2 -bottom-2 text-[#4C0519]/5 pointer-events-none z-0" />
               </motion.div>
 
               {/* Card 2: Pagos */}
               <motion.div
                 whileHover={{ y: -3, scale: 1.01 }}
-                className="relative overflow-hidden p-3 border border-purple-200 rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 text-purple-950"
-                style={{ backgroundColor: '#EFE0F8' }}
+                className="relative overflow-hidden p-3 border border-[#93E5BD] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-pastel-mint text-[#064E3B]"
               >
                 <div className="flex justify-between items-start z-10 gap-1">
-                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-purple-900/70 uppercase truncate">
+                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#064E3B]/70 uppercase truncate">
                     Pagos
                   </span>
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-purple-200/60 text-emerald-600">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#064E3B]">
                     <CircleCheck size={12} />
                   </div>
                 </div>
                 <div className="my-1.5 z-10">
-                  <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-purple-955 block truncate">
+                  <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-[#064E3B] block truncate">
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totals.totalPago)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 z-10 truncate">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-[#064E3B] z-10 truncate">
                   <CircleCheck size={12} />
                   <span className="truncate">
                     {totals.totalPagoCount} paga{totals.totalPagoCount === 1 ? '' : 's'}
                   </span>
                 </div>
-                <CircleCheck size={64} className="absolute -right-2 -bottom-2 text-emerald-500/5 pointer-events-none z-0" />
+                <CircleCheck size={64} className="absolute -right-2 -bottom-2 text-[#064E3B]/5 pointer-events-none z-0" />
               </motion.div>
 
               {/* Card 3: Crédito em Haver */}
@@ -1830,7 +1821,7 @@ const ConsorciosTab: React.FC = () => {
                       Sem parcelas geradas
                     </h3>
                     <p className={`text-xs ${A.textMuted} leading-relaxed`}>
-                      Nenhum cronograma de pagamento encontrado para esta cota. Clique em <strong className="text-brand-purple font-bold">Gerar Parcelas</strong> para iniciar.
+                      Nenhum cronograma de pagamento encontrado para esta cota. Clique em <strong className="font-bold text-[#18181B]">Gerar Parcelas</strong> para iniciar.
                     </p>
                   </div>
                 </div>
@@ -1893,7 +1884,7 @@ const ConsorciosTab: React.FC = () => {
                             )}
                           </td>
                           <td className={`p-2 ${A.textMuted}`}>{formatGroupDate(item.data_vencimento)}</td>
-                          <td className="p-2 font-bold text-[#7c3aed]">{valParcelaFormatted}</td>
+                          <td className={`p-2 font-bold ${A.textPrimary}`}>{valParcelaFormatted}</td>
                           <td className={`p-2 ${isPaid ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'font-semibold text-slate-400 dark:text-slate-500'}`}>
                             {valPagoFormatted}
                           </td>
@@ -1979,7 +1970,7 @@ const ConsorciosTab: React.FC = () => {
                     required
                     value={newParcelasMesInicial}
                     onChange={(e) => setNewParcelasMesInicial(e.target.value)}
-                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                   />
                 </div>
               </div>
@@ -1995,7 +1986,7 @@ const ConsorciosTab: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isGeneratingParcelas}
-                  className="px-4 py-2 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-xl transition-all shadow-md shadow-brand-purple/10 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {isGeneratingParcelas ? 'Gerando...' : 'Gerar'}
                 </button>
@@ -2035,7 +2026,7 @@ const ConsorciosTab: React.FC = () => {
                   required
                   value={valorpagoInput}
                   onChange={(e) => setValorpagoInput(formatCurrencyPTBR(e.target.value))}
-                  className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                  className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                 />
               </div>
 
@@ -2048,7 +2039,7 @@ const ConsorciosTab: React.FC = () => {
                   required
                   value={datapagamentoInput}
                   onChange={(e) => setDatapagamentoInput(e.target.value)}
-                  className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                  className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                 />
               </div>
 
@@ -2076,7 +2067,7 @@ const ConsorciosTab: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isUpdatingParcela}
-                    className="px-4 py-2 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-xl transition-all shadow-md shadow-brand-purple/10 disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     {isUpdatingParcela ? 'Gravando...' : 'Confirmar'}
                   </button>
@@ -2139,9 +2130,9 @@ const ConsorciosTab: React.FC = () => {
                 </h3>
                 <p className={`text-xs ${A.textMuted} mt-0.5`}>
                   {openInstallmentsScope === 'grupo' ? (
-                    <>Grupo: <strong className="text-brand-purple">{selectedGrupoObj?.periodo_text || ''}</strong></>
+                    <>Grupo: <strong className="text-[#18181B]">{selectedGrupoObj?.periodo_text || ''}</strong></>
                   ) : (
-                    <strong className="text-brand-purple">Todos os Grupos Ativos</strong>
+                    <strong className="text-[#18181B]">Todos os Grupos Ativos</strong>
                   )} {filterPeriodLabel}
                 </p>
               </div>
@@ -2229,7 +2220,7 @@ const ConsorciosTab: React.FC = () => {
                             href={whatsappUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-purple hover:underline"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#18181B] hover:underline"
                           >
                             <svg className="w-3.5 h-3.5 fill-current text-emerald-500" viewBox="0 0 24 24">
                               <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.963C16.588 2.01 14.12 1.01 11.49 1.01 6.05 1.01 1.625 5.378 1.62 10.81c-.001 1.716.452 3.39 1.311 4.877L1.97 20.082l4.677-1.228zM17.15 14.71c-.302-.15-1.791-.88-2.072-.982-.281-.103-.485-.15-.69.15-.205.302-.797.982-.976 1.186-.18.205-.359.23-.66.08-1.597-.798-2.613-1.47-3.663-3.274-.27-.464.27-.43.774-1.434.085-.17.043-.321-.02-.472-.064-.15-.485-1.168-.665-1.597-.175-.42-.367-.362-.505-.369-.13-.007-.28-.009-.43-.009-.15 0-.395.056-.6.282-.206.226-.785.767-.785 1.87s.803 2.17.916 2.32c.113.15 1.58 2.413 3.827 3.38.535.23 1.034.39 1.389.5.54.17 1.03.145 1.42.087.43-.064 1.79-.731 2.046-1.402.256-.67.256-1.246.18-1.402-.077-.15-.282-.25-.584-.4z"/>
@@ -2242,7 +2233,7 @@ const ConsorciosTab: React.FC = () => {
                       </div>
 
                       <div className="text-right space-y-1 sm:self-center">
-                        <p className="font-extrabold text-sm text-[#7C3AED] dark:text-[#a855f7]">
+                        <p className={`font-extrabold text-sm ${A.textPrimary}`}>
                           {new Intl.NumberFormat('pt-BR', {
                             style: 'currency',
                             currency: 'BRL'
@@ -2262,7 +2253,7 @@ const ConsorciosTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowOpenInstallmentsModal(false)}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-xl transition-all shadow-md shadow-brand-purple/10 cursor-pointer"
+                className="px-5 py-2.5 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm cursor-pointer"
               >
                 Fechar
               </button>
@@ -2283,7 +2274,7 @@ const ConsorciosTab: React.FC = () => {
               <div>
                 <h3 className={`text-lg font-bold ${A.textPrimary}`}>Editar Cota</h3>
                 <p className={`text-xs ${A.textMuted} mt-0.5`}>
-                  Cliente: <strong className="text-brand-purple">{cotaToEdit.clientes?.nome || ''}</strong>
+                  Cliente: <strong className="text-[#18181B]">{cotaToEdit.clientes?.nome || ''}</strong>
                 </p>
               </div>
               <button
@@ -2333,7 +2324,7 @@ const ConsorciosTab: React.FC = () => {
                     type="date"
                     value={editCotaDataRetirada}
                     onChange={(e) => setEditCotaDataRetirada(e.target.value)}
-                    className={`flex-1 px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                    className={`flex-1 px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                   />
                   {editCotaDataRetirada && (
                     <button
@@ -2408,7 +2399,7 @@ const ConsorciosTab: React.FC = () => {
                                 }}
                                 className={`py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                                   isSelected
-                                    ? 'bg-brand-purple text-white shadow-md shadow-brand-purple/20'
+                                    ? 'bg-[#18181B] text-white shadow-sm font-bold'
                                     : `border border-transparent ${A.bgHover} ${A.textPrimary}`
                                 }`}
                               >
@@ -2458,7 +2449,7 @@ const ConsorciosTab: React.FC = () => {
                         setEditCotaCreditoHaver('');
                       }
                     }}
-                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                   />
                 </div>
 
@@ -2498,7 +2489,7 @@ const ConsorciosTab: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSavingCota}
-                  className="px-4 py-2 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-xl transition-all shadow-md shadow-brand-purple/10 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingCota ? 'Salvando...' : 'Salvar'}
                 </button>
@@ -2558,7 +2549,7 @@ const ConsorciosTab: React.FC = () => {
               <div>
                 <h3 className={`text-lg font-bold ${A.textPrimary}`}>Incluir Cliente no Grupo</h3>
                 <p className={`text-xs ${A.textMuted} mt-0.5`}>
-                  Grupo: <strong className="text-brand-purple">{selectedGrupoObj?.periodo_text || ''}</strong>
+                  Grupo: <strong className="text-[#18181B]">{selectedGrupoObj?.periodo_text || ''}</strong>
                 </p>
               </div>
               <button
@@ -2586,7 +2577,7 @@ const ConsorciosTab: React.FC = () => {
                       if (newCotaClienteId) setNewCotaClienteId('');
                     }}
                     onFocus={() => setShowClientDropdown(true)}
-                    className={`w-full pl-4 pr-28 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                    className={`w-full pl-4 pr-28 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                   />
                   {newCotaClienteId && (
                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 flex items-center gap-1">
@@ -2627,7 +2618,7 @@ const ConsorciosTab: React.FC = () => {
                               setClientSearchQuery(cli.name);
                               setShowClientDropdown(false);
                             }}
-                            className={`px-4 py-2 text-xs font-semibold cursor-pointer hover:bg-brand-purple hover:text-white transition-colors ${A.textPrimary}`}
+                            className={`px-4 py-2 text-xs font-semibold cursor-pointer hover:bg-[#18181B] hover:text-white transition-colors ${A.textPrimary}`}
                           >
                             {cli.name}
                           </div>
@@ -2650,7 +2641,7 @@ const ConsorciosTab: React.FC = () => {
                     min={1}
                     value={newCotaNo}
                     onChange={(e) => setNewCotaNo(e.target.value)}
-                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm opacity-60 cursor-not-allowed`}
+                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm opacity-60 cursor-not-allowed`}
                     placeholder="Ex: 5"
                   />
                 </div>
@@ -2665,7 +2656,7 @@ const ConsorciosTab: React.FC = () => {
                     max={31}
                     value={newCotaVencimentoDia}
                     onChange={(e) => setNewCotaVencimentoDia(e.target.value)}
-                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                    className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                     placeholder="Ex: 10"
                   />
                 </div>
@@ -2679,7 +2670,7 @@ const ConsorciosTab: React.FC = () => {
                   type="date"
                   value={newCotaDataRetirada}
                   onChange={(e) => setNewCotaDataRetirada(e.target.value)}
-                  className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-brand-purple/50 focus:border-transparent transition-all shadow-sm`}
+                  className={`w-full px-4 py-2.5 text-sm rounded-xl border ${A.inputText} outline-none focus:ring-2 focus:ring-[#18181B]/20 focus:border-[#18181B] transition-all shadow-sm`}
                 />
               </div>
 
@@ -2743,7 +2734,7 @@ const ConsorciosTab: React.FC = () => {
                                 }}
                                 className={`py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                                   isSelected
-                                    ? 'bg-brand-purple text-white shadow-md shadow-brand-purple/20'
+                                    ? 'bg-[#18181B] text-white shadow-sm font-bold'
                                     : `border border-transparent ${A.bgHover} ${A.textPrimary}`
                                 }`}
                               >
@@ -2781,7 +2772,7 @@ const ConsorciosTab: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSavingNewCota}
-                  className="px-4 py-2 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-xl transition-all shadow-md shadow-brand-purple/10 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingNewCota ? 'Incluindo...' : 'Incluir'}
                 </button>

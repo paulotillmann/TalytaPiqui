@@ -31,7 +31,6 @@ import {
 
 interface Crediario {
   id: string;
-  bubble_id?: string;
   crediario_cliente_id?: string;
   crediarios_clientes?: {
     cliente_id: string;
@@ -60,7 +59,6 @@ interface Crediario {
 
 interface Historico {
   id: string;
-  bubble_id?: string | null;
   descricao: string;
   created_at?: string;
   updated_at?: string;
@@ -90,9 +88,9 @@ const CrediariosTab: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Filtro de Período Geral (Mock-up)
-  const [selectedMonth, setSelectedMonth] = useState<number | null>(6); // Default para Julho (como no mockup)
-  const [selectedYear, setSelectedYear] = useState<number | null>(2026); // Default para 2026
+  // Filtro de Período Geral (Padrão: Mês e Ano atual)
+  const [selectedMonth, setSelectedMonth] = useState<number | null>(() => new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState<number | null>(() => new Date().getFullYear());
   const [isPeriodPickerOpen, setIsPeriodPickerOpen] = useState<boolean>(false);
 
   // Cliente selecionado para a Coluna 2
@@ -103,7 +101,7 @@ const CrediariosTab: React.FC = () => {
 
   // Filtros da Coluna 2 (Lançamentos)
   const [launchSearch, setLaunchSearch] = useState<string>('');
-  const [launchStatusFilter, setLaunchStatusFilter] = useState<'Todos' | 'Pago' | 'Pendente'>('Todos');
+  const [launchStatusFilter, setLaunchStatusFilter] = useState<'Todos' | 'Vencido' | 'Pago'>('Todos');
 
   // Paginação dos Lançamentos (Coluna 2)
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -786,14 +784,14 @@ const CrediariosTab: React.FC = () => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Relatório de Inadimplentes - MundoFitness</title>
+  <title>Relatório de Inadimplentes - Talyta Piqui Semi Joias</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 11px;
-      color: #1e293b;
+      color: #18181B;
       background: white;
       padding: 24px 28px;
     }
@@ -802,26 +800,26 @@ const CrediariosTab: React.FC = () => {
       justify-content: space-between;
       align-items: flex-start;
       padding-bottom: 16px;
-      border-bottom: 2px solid #7c3aed;
+      border-bottom: 2px solid #18181B;
       margin-bottom: 20px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-logo {
       width: 36px; height: 36px;
-      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      background: #18181B;
       border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
       color: white; font-weight: 800; font-size: 16px;
     }
-    .brand-text { font-size: 18px; font-weight: 800; color: #7c3aed; }
-    .brand-sub { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .brand-text { font-size: 18px; font-weight: 800; color: #18181B; }
+    .brand-sub { font-size: 10px; color: #6B6D76; margin-top: 2px; }
     .report-meta { text-align: right; }
-    .report-title { font-size: 14px; font-weight: 700; color: #1e293b; }
-    .report-period { font-size: 10px; color: #64748b; margin-top: 3px; }
-    .report-generated { font-size: 9px; color: #94a3b8; margin-top: 2px; }
+    .report-title { font-size: 14px; font-weight: 700; color: #18181B; }
+    .report-period { font-size: 10px; color: #6B6D76; margin-top: 3px; }
+    .report-generated { font-size: 9px; color: #9E9FA8; margin-top: 2px; }
     .summary-banner {
-      background: linear-gradient(135deg, #7c3aed15, #a855f715);
-      border: 1px solid #7c3aed30;
+      background: #FAF7F2;
+      border: 1px solid #EFE8DE;
       border-radius: 12px;
       padding: 14px 18px;
       margin-bottom: 20px;
@@ -830,13 +828,13 @@ const CrediariosTab: React.FC = () => {
       align-items: center;
     }
     .summary-item { display: flex; flex-direction: column; gap: 2px; }
-    .summary-label { font-size: 9px; font-weight: 600; color: #7c3aed; text-transform: uppercase; letter-spacing: 0.5px; }
-    .summary-value { font-size: 16px; font-weight: 800; color: #1e293b; }
+    .summary-label { font-size: 9px; font-weight: 600; color: #6B6D76; text-transform: uppercase; letter-spacing: 0.5px; }
+    .summary-value { font-size: 16px; font-weight: 800; color: #18181B; }
     .summary-value.red { color: #dc2626; }
     .client-block { margin-bottom: 18px; page-break-inside: avoid; }
     .client-header {
-      background: linear-gradient(135deg, #f8f4ff, #f3e8ff);
-      border: 1px solid #e9d5ff;
+      background: #FAF7F2;
+      border: 1px solid #EFE8DE;
       border-radius: 8px 8px 0 0;
       padding: 10px 14px;
       display: flex;
@@ -844,13 +842,13 @@ const CrediariosTab: React.FC = () => {
       align-items: center;
     }
     .client-info { display: flex; flex-direction: column; gap: 2px; }
-    .client-name { font-weight: 700; font-size: 12px; color: #4c1d95; }
-    .client-phone { font-size: 9px; color: #7c3aed; }
+    .client-name { font-weight: 700; font-size: 12px; color: #18181B; }
+    .client-phone { font-size: 9px; color: #6B6D76; }
     .client-total { text-align: right; }
-    .total-label { font-size: 9px; color: #7c3aed; display: block; font-weight: 600; text-transform: uppercase; }
+    .total-label { font-size: 9px; color: #6B6D76; display: block; font-weight: 600; text-transform: uppercase; }
     .total-value { font-size: 13px; font-weight: 800; color: #dc2626; }
-    table { width: 100%; border-collapse: collapse; border: 1px solid #e9d5ff; border-top: none; }
-    thead tr { background: #4c1d95; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid #EFE8DE; border-top: none; }
+    thead tr { background: #18181B; }
     thead th { padding: 7px 10px; text-align: left; color: white; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
     thead th.amount, thead th.days { text-align: right; }
     tbody tr { border-bottom: 1px solid #f1f5f9; }
@@ -895,10 +893,10 @@ const CrediariosTab: React.FC = () => {
 <body>
   <div class="report-header">
     <div class="brand">
-      <div class="brand-logo">M</div>
+      <div class="brand-logo">T</div>
       <div>
-        <div class="brand-text">MundoFitness</div>
-        <div class="brand-sub">Sistema de Gestão</div>
+        <div class="brand-text">Talyta Piqui Semi Joias</div>
+        <div class="brand-sub">Sistema de Gestão & Consórcios</div>
       </div>
     </div>
     <div class="report-meta">
@@ -930,7 +928,7 @@ const CrediariosTab: React.FC = () => {
 
   <div class="report-footer">
     <div class="footer-total">Total Geral Pendente: <span>${fmtCurrency(totalGeral)}</span></div>
-    <div class="footer-note">Relatório gerado pelo sistema MundoFitness &bull; ${generatedAt}</div>
+    <div class="footer-note">Relatório gerado pelo sistema Talyta Piqui Semi Joias &bull; ${generatedAt}</div>
   </div>
 </body>
 </html>`;
@@ -979,16 +977,63 @@ const CrediariosTab: React.FC = () => {
     }).format(val);
   };
 
-  // Formatação de Data
+  // Formatação de Data no padrão 00/00/00 (DD/MM/AA)
   const formatDate = (dateStr: string | undefined | null) => {
     if (!dateStr) return '-';
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return '-';
-      return d.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const year = String(d.getUTCFullYear()).slice(-2);
+      return `${day}/${month}/${year}`;
     } catch {
       return '-';
     }
+  };
+
+  // Funções Auxiliares de Validação de Datas e Vencimento
+  const isDateOverdue = (dateStr?: string | null) => {
+    if (!dateStr) return false;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return false;
+    
+    const today = new Date();
+    const todayYear = today.getFullYear();
+    const todayMonth = today.getMonth();
+    const todayDate = today.getDate();
+    
+    const vYear = d.getUTCFullYear();
+    const vMonth = d.getUTCMonth();
+    const vDate = d.getUTCDate();
+    
+    if (vYear < todayYear) return true;
+    if (vYear > todayYear) return false;
+    if (vMonth < todayMonth) return true;
+    if (vMonth > todayMonth) return false;
+    return vDate < todayDate;
+  };
+
+  const isDateInMonth = (dateStr?: string | null, targetMonth?: number | null, targetYear?: number | null) => {
+    if (!dateStr) return false;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return false;
+    
+    const today = new Date();
+    const vYear = d.getUTCFullYear();
+    const vMonth = d.getUTCMonth();
+    
+    const tMonth = targetMonth !== null && targetMonth !== undefined ? targetMonth : today.getMonth();
+    const tYear = targetYear !== null && targetYear !== undefined ? targetYear : today.getFullYear();
+    
+    return vYear === tYear && vMonth === tMonth;
+  };
+
+  const isLaunchOverdue = (launch: Crediario) => {
+    const pagar = Number(launch.valor_pagar || 0);
+    const pago = Number(launch.valor_pago || 0);
+    const isAberto = !launch.data_pagamento && pagar > pago;
+    return isAberto && isDateOverdue(launch.data_vencimento);
   };
 
   // Nomes dos meses para o seletor
@@ -1058,10 +1103,10 @@ const CrediariosTab: React.FC = () => {
 
     return list.sort((a, b) => {
       const clientNameA = a.crediarios_clientes?.clientes?.nome || 'Sem Cliente';
-      const isOverdueA = !!(a.data_vencimento && new Date(a.data_vencimento).getTime() < new Date().setHours(0, 0, 0, 0));
+      const isOverdueA = isLaunchOverdue(a);
 
       const clientNameB = b.crediarios_clientes?.clientes?.nome || 'Sem Cliente';
-      const isOverdueB = !!(b.data_vencimento && new Date(b.data_vencimento).getTime() < new Date().setHours(0, 0, 0, 0));
+      const isOverdueB = isLaunchOverdue(b);
 
       // 1. Atrasados primeiro
       if (isOverdueA && !isOverdueB) return -1;
@@ -1153,15 +1198,16 @@ const CrediariosTab: React.FC = () => {
       // Filtro de Status da Coluna 1
       let matchStatus = true;
       if (clientStatusFilter === 'Com Pendências') {
-        matchStatus = client.totalAberto > 0;
+        // Clientes que possuem parcelas vencidas no geral
+        matchStatus = client.launches.some(isLaunchOverdue);
       } else if (clientStatusFilter === 'Com Pendência no Mês') {
+        // Clientes que possuem parcelas vencidas no mês atual (ou mês selecionado)
         matchStatus = client.launches.some(launch => {
-          const pagar = Number(launch.valor_pagar || 0);
-          const pago = Number(launch.valor_pago || 0);
-          const isAberto = !launch.data_pagamento && pagar > pago;
-          return isAberto && matchPeriod(launch);
+          const inMonth = isDateInMonth(launch.data_vencimento, selectedMonth, selectedYear);
+          return inMonth && isLaunchOverdue(launch);
         });
       } else if (clientStatusFilter === 'Quitados') {
+        // Clientes que não possuem nenhuma parcela em aberto, mesmo se não tenha vencido
         matchStatus = client.totalAberto === 0;
       }
 
@@ -1200,8 +1246,8 @@ const CrediariosTab: React.FC = () => {
       let matchStatus = true;
       if (launchStatusFilter === 'Pago') {
         matchStatus = !isAberto;
-      } else if (launchStatusFilter === 'Pendente') {
-        matchStatus = isAberto;
+      } else if (launchStatusFilter === 'Vencido') {
+        matchStatus = isLaunchOverdue(launch);
       }
 
       return matchText && matchStatus;
@@ -1247,33 +1293,33 @@ const CrediariosTab: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4 }}
-      className="space-y-6"
+      className="space-y-4"
     >
-      {/* Título e Filtro de Período Geral */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-left">
-        <div className="space-y-1">
-          <h1 className={`text-3xl font-bold tracking-tight ${A.textPrimary}`}>
+      {/* Título e Filtro de Período Geral — Luxury Pastel */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-left">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
             Crediários
           </h1>
-          <p className={`text-sm ${A.textMuted}`}>
+          <p className="text-xs sm:text-sm text-[#6B6D76]">
             Consulte e gerencie as pendências agrupadas por cliente e os lançamentos detalhados.
           </p>
         </div>
         
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
           {/* Popover Calendário de Período Geral */}
           <div className="relative">
             <button
               onClick={() => setIsPeriodPickerOpen(!isPeriodPickerOpen)}
-              className={`month-popover-trigger flex items-center gap-2 border ${A.border} ${A.card} hover:bg-slate-50 dark:hover:bg-slate-700 py-2.5 px-4 rounded-full font-semibold shadow-sm transition-all active:scale-[0.98] text-sm`}
+              className="flex items-center gap-2 border border-[#EFE8DE] bg-white hover:bg-[#FAF7F2] py-2 px-4 rounded-full font-semibold shadow-sm transition-all text-xs text-[#18181B]"
             >
-              <Calendar size={16} className="text-brand-purple" />
-              <span className="text-brand-purple dark:text-purple-400 font-bold">
+              <Calendar size={14} className="text-[#6B6D76]" />
+              <span className="font-bold text-[#18181B]">
                 {selectedMonth !== null && selectedYear !== null
                   ? `01 - ${getDaysInMonth(selectedYear, selectedMonth)} ${monthsNames[selectedMonth]} ${selectedYear}`
                   : 'Todos os Períodos'}
               </span>
-              <ChevronDown size={16} className={`text-slate-400 transition-transform ${isPeriodPickerOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown size={14} className={`text-[#9E9FA8] transition-transform ${isPeriodPickerOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isPeriodPickerOpen && (
@@ -1286,35 +1332,35 @@ const CrediariosTab: React.FC = () => {
               {isPeriodPickerOpen && (
                 <motion.div
                   key="period-picker-popover"
-                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={{ duration: 0.15 }}
-                  className={`absolute right-0 mt-2 w-80 p-5 rounded-[24px] border ${A.border} ${A.card} shadow-xl z-50 text-center`}
+                  className="absolute right-0 mt-2 w-72 p-4 rounded-[24px] border border-[#EFE8DE] bg-white shadow-[0_14px_34px_-10px_rgba(0,0,0,0.08)] z-50 text-center space-y-3"
                 >
                   {/* Navegação de Ano */}
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between font-bold text-sm">
                     <button
-                      onClick={() => setSelectedYear(prev => (prev ? prev - 1 : 2026))}
-                      className={`p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors`}
+                      onClick={() => setSelectedYear(prev => (prev ? prev - 1 : new Date().getFullYear() - 1))}
+                      className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] text-[#18181B] transition-all"
                     >
-                      <ChevronLeft size={18} />
+                      <ChevronLeft size={14} />
                     </button>
-                    <span className={`font-extrabold text-base ${A.textPrimary}`}>
-                      {selectedYear || 2026}
+                    <span className="font-bold text-sm text-[#18181B]">
+                      {selectedYear || new Date().getFullYear()}
                     </span>
                     <button
-                      onClick={() => setSelectedYear(prev => (prev ? prev + 1 : 2026))}
-                      className={`p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors`}
+                      onClick={() => setSelectedYear(prev => (prev ? prev + 1 : new Date().getFullYear() + 1))}
+                      className="p-1.5 rounded-full border border-[#EFE8DE] bg-[#FAF7F2] hover:bg-[#F5EDE4] text-[#18181B] transition-all"
                     >
-                      <ChevronRight size={18} />
+                      <ChevronRight size={14} />
                     </button>
                   </div>
 
-                  <hr className={`border-t ${A.border} border-dashed mb-4`} />
+                  <div className="border-t border-[#EFE8DE] my-1" />
 
                   {/* Grade de Meses */}
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {monthsNames.map((monthName, idx) => {
                       const isSelected = selectedMonth === idx;
                       return (
@@ -1323,14 +1369,14 @@ const CrediariosTab: React.FC = () => {
                           onClick={() => {
                             setSelectedMonth(idx);
                             if (!selectedYear) {
-                              setSelectedYear(2026);
+                              setSelectedYear(new Date().getFullYear());
                             }
                             setIsPeriodPickerOpen(false);
                           }}
-                          className={`py-3.5 rounded-2xl text-sm font-bold transition-all ${
+                          className={`py-2 rounded-full text-xs font-semibold transition-all ${
                             isSelected
-                              ? 'bg-brand-purple text-white shadow-md shadow-brand-purple/20'
-                              : `text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700`
+                              ? 'bg-[#18181B] text-white shadow-sm font-bold'
+                              : 'hover:bg-[#FAF7F2] text-[#18181B]'
                           }`}
                         >
                           {monthName}
@@ -1339,14 +1385,14 @@ const CrediariosTab: React.FC = () => {
                     })}
                   </div>
 
-                  <div className="mt-4 pt-2">
+                  <div className="pt-1">
                     <button
                       onClick={() => {
                         setSelectedMonth(null);
                         setSelectedYear(null);
                         setIsPeriodPickerOpen(false);
                       }}
-                      className={`w-full py-2.5 rounded-xl border border-dashed ${A.border} text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all`}
+                      className="w-full py-2 rounded-full bg-[#18181B] hover:bg-black text-xs font-bold text-white transition-all cursor-pointer shadow-sm"
                     >
                       Todos os Períodos
                     </button>
@@ -1358,153 +1404,149 @@ const CrediariosTab: React.FC = () => {
           
           <button
             onClick={handleOpenPdfModal}
-            className="flex items-center gap-2 border border-rose-200 dark:border-rose-800/50 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/30 text-rose-700 dark:text-rose-400 py-2.5 px-4 rounded-xl font-semibold shadow-sm transition-all active:scale-[0.98] text-sm"
+            className="flex items-center gap-1.5 border border-[#18181B] bg-[#18181B] hover:bg-black text-white py-2 px-4 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer"
             title="Gerar relatório PDF de pagamentos vencidos em aberto"
           >
-            <FileText size={16} />
+            <FileText size={14} />
             Relatório PDF
           </button>
 
           <button
             onClick={fetchCrediarios}
-            className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 py-2.5 px-4 rounded-xl font-semibold shadow-sm transition-all active:scale-[0.98] text-sm"
+            className="flex items-center gap-1.5 border border-[#18181B] bg-[#18181B] hover:bg-black text-white py-2 px-4 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer"
           >
-            Atualizar Dados
+            Atualizar
           </button>
         </div>
       </div>
 
-      {/* Grid de Estatísticas Gerais do Período */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 select-none">
-        {/* Total Lançamentos */}
+      {/* Grid de Estatísticas Gerais do Período — Luxury Pastel */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 select-none">
+        {/* Total Lançamentos — Pastel Blue */}
         <div
-          className="border border-purple-200 rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[140px] transition-all duration-200 hover:-translate-y-1 hover:shadow-md relative overflow-hidden text-left text-purple-950"
-          style={{ backgroundColor: '#EFE0F8' }}
+          className="border border-[#9DC0F5] rounded-[18px] p-3.5 sm:p-4 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all bg-pastel-blue text-[#082F49] text-left"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-200/60 text-brand-purple">
-                <Receipt size={18} />
+            <div className="flex items-center gap-1.5">
+              <div className="w-6 h-6 rounded-full bg-white/60 text-[#082F49] flex items-center justify-center">
+                <Receipt size={13} />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-900/70">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#082F49]/70">
                 Lançamentos
               </span>
             </div>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-purple-300 bg-purple-200/50 text-purple-855">
+            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white/60 text-[#082F49]">
               Qtd: {metrics.count}
             </span>
           </div>
-          <div className="mt-4">
-            <h4 className="text-2xl font-black tracking-tight text-purple-950">
+          <div className="mt-1">
+            <h4 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#082F49]">
               {formatCurrency(metrics.totalPagar)}
             </h4>
-            <p className="text-[10px] text-purple-800/80 font-medium mt-1">
+            <p className="text-[9.5px] text-[#082F49]/70 font-medium mt-0.5">
               Valor total a receber lançado
             </p>
           </div>
-          <div className="w-full bg-purple-200/50 h-1.5 rounded-full mt-4 overflow-hidden">
-            <div className="bg-brand-purple h-full rounded-full w-full" />
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
+            <div className="bg-[#082F49] h-full rounded-full w-full" />
           </div>
         </div>
 
-        {/* Total Recebido */}
+        {/* Total Recebido — Pastel Mint */}
         <div
-          className="border border-purple-200 rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[140px] transition-all duration-200 hover:-translate-y-1 hover:shadow-md relative overflow-hidden text-left text-purple-950"
-          style={{ backgroundColor: '#EFE0F8' }}
+          className="border border-[#93E5BD] rounded-[18px] p-3.5 sm:p-4 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all bg-pastel-mint text-[#064E3B] text-left"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-200/60 text-emerald-600">
-                <TrendingUp size={18} />
+            <div className="flex items-center gap-1.5">
+              <div className="w-6 h-6 rounded-full bg-white/60 text-[#064E3B] flex items-center justify-center">
+                <TrendingUp size={13} />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-900/70">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#064E3B]/70">
                 Total Recebido
               </span>
             </div>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-purple-300 bg-purple-200/50 text-emerald-700">
+            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white/60 text-[#064E3B]">
               Pago
             </span>
           </div>
-          <div className="mt-4">
-            <h4 className="text-2xl font-black tracking-tight text-purple-950">
+          <div className="mt-1">
+            <h4 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#064E3B]">
               {formatCurrency(metrics.totalPago)}
             </h4>
-            <p className="text-[10px] text-purple-800/80 font-medium mt-1">
+            <p className="text-[9.5px] text-[#064E3B]/70 font-medium mt-0.5">
               Total pago no período
             </p>
           </div>
-          <div className="w-full bg-purple-200/50 h-1.5 rounded-full mt-4 overflow-hidden">
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
             <div 
-              className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+              className="bg-[#064E3B] h-full rounded-full transition-all duration-500"
               style={{ width: `${metrics.totalPagar > 0 ? (metrics.totalPago / metrics.totalPagar) * 100 : 0}%` }}
             />
           </div>
         </div>
 
-        {/* Total Em Aberto */}
+        {/* Total Em Aberto — Pastel Peach */}
         <div
           onClick={() => setShowAbertoCrediariosModal(true)}
-          className="border border-purple-200 rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[140px] transition-all duration-200 hover:-translate-y-1 hover:shadow-md relative overflow-hidden text-left text-purple-950 cursor-pointer shadow-sm hover:shadow-md"
-          style={{ backgroundColor: '#EFE0F8' }}
+          className="border border-[#ED9781] rounded-[18px] p-3.5 sm:p-4 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all bg-pastel-peach text-[#4C0519] text-left cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-200/60 text-rose-600">
-                <DollarSign size={18} />
+            <div className="flex items-center gap-1.5">
+              <div className="w-6 h-6 rounded-full bg-white/60 text-[#4C0519] flex items-center justify-center">
+                <DollarSign size={13} />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-900/70">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#4C0519]/70">
                 Total Em Aberto
               </span>
             </div>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-purple-300 bg-purple-200/50 text-rose-700">
+            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white/60 text-[#4C0519]">
               Pendente
             </span>
           </div>
-          <div className="mt-4">
-            <h4 className="text-2xl font-black tracking-tight text-purple-950">
+          <div className="mt-1">
+            <h4 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#4C0519]">
               {formatCurrency(metrics.totalAberto)}
             </h4>
-            <p className="text-[10px] text-purple-800/80 font-medium mt-1">
+            <p className="text-[9.5px] text-[#4C0519]/70 font-medium mt-0.5">
               Valor pendente de recebimento
             </p>
           </div>
-          <div className="w-full bg-purple-200/50 h-1.5 rounded-full mt-4 overflow-hidden">
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
             <div 
-              className="bg-rose-500 h-full rounded-full transition-all duration-500"
+              className="bg-[#4C0519] h-full rounded-full transition-all duration-500"
               style={{ width: `${metrics.totalPagar > 0 ? (metrics.totalAberto / metrics.totalPagar) * 100 : 0}%` }}
             />
           </div>
         </div>
 
-        {/* Taxas do Cartão */}
+        {/* Taxas do Cartão — Pastel Ochre */}
         <div
-          className="border border-purple-200 rounded-[24px] p-6 shadow-sm flex flex-col justify-between min-h-[140px] transition-all duration-200 hover:-translate-y-1 hover:shadow-md relative overflow-hidden text-left text-purple-950"
-          style={{ backgroundColor: '#EFE0F8' }}
+          className="border border-[#E5C294] rounded-[18px] p-3.5 sm:p-4 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all bg-pastel-ochre text-[#451A03] text-left"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-200/60 text-amber-600">
-                <Percent size={18} />
+            <div className="flex items-center gap-1.5">
+              <div className="w-6 h-6 rounded-full bg-white/60 text-[#451A03] flex items-center justify-center">
+                <Percent size={13} />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-900/70">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#451A03]/70">
                 Taxas de Cartão
               </span>
             </div>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-purple-300 bg-purple-200/50 text-amber-700">
+            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white/60 text-[#451A03]">
               Despesa
             </span>
           </div>
-          <div className="mt-4">
-            <h4 className="text-2xl font-black tracking-tight text-purple-950">
+          <div className="mt-1">
+            <h4 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#451A03]">
               {formatCurrency(metrics.totalTaxas)}
             </h4>
-            <p className="text-[10px] text-purple-800/80 font-medium mt-1">
+            <p className="text-[9.5px] text-[#451A03]/70 font-medium mt-0.5">
               Custo total de taxas de cartão
             </p>
           </div>
-          <div className="w-full bg-purple-200/50 h-1.5 rounded-full mt-4 overflow-hidden">
+          <div className="w-full bg-white/40 h-1 rounded-full mt-2 overflow-hidden">
             <div 
-              className="bg-amber-500 h-full rounded-full transition-all duration-500"
+              className="bg-[#451A03] h-full rounded-full transition-all duration-500"
               style={{ width: `${metrics.totalPago > 0 ? (metrics.totalTaxas / metrics.totalPago) * 100 : 0}%` }}
             />
           </div>
@@ -1516,18 +1558,18 @@ const CrediariosTab: React.FC = () => {
         {/* COLUNA 1: Lista de Clientes (lg:col-span-3) */}
         <div className={`lg:col-span-3 flex flex-col lg:h-[calc(100vh-380px)] lg:min-h-[480px] h-[550px] border ${A.border} ${A.card} rounded-[24px] overflow-hidden shadow-sm`}>
           {/* Header e Filtros da Coluna 1 */}
-          <div className="p-4 border-b border-dashed border-slate-200 dark:border-slate-700 space-y-3 bg-slate-50/20 dark:bg-slate-900/10">
+          <div className="p-4 border-b border-dashed border-[#EFE8DE] space-y-3 bg-white">
             <div className="flex items-center justify-between">
               <h2 className={`text-base font-bold tracking-tight ${A.textPrimary}`}>Clientes</h2>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleOpenCreateModalForAny}
-                  className="flex items-center gap-1 bg-brand-purple hover:bg-brand-purpleDark text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+                  className="flex items-center gap-1 bg-[#18181B] hover:bg-black text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
                 >
                   <Plus size={12} />
                   Novo Cliente
                 </button>
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-purple/10 text-brand-purple dark:bg-purple-950/40 dark:text-purple-300 border border-brand-purple/20">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#18181B]/10 text-[#18181B] border border-[#18181B]/20">
                   {filteredClients.length}
                 </span>
               </div>
@@ -1563,10 +1605,10 @@ const CrediariosTab: React.FC = () => {
                   <button
                     key={status}
                     onClick={() => setClientStatusFilter(status)}
-                    className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition-all ${
+                    className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#0F172A] text-white dark:bg-brand-purple dark:text-white shadow-sm'
-                        : `bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700`
+                        ? 'bg-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                        : 'bg-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
                     }`}
                   >
                     {status}
@@ -1604,10 +1646,10 @@ const CrediariosTab: React.FC = () => {
                     onClick={() => setSelectedClienteId(client.id)}
                     className={`p-4 rounded-2xl border cursor-pointer transition-all duration-200 ${
                       isSelected
-                        ? 'border-brand-purple bg-purple-50/20 dark:bg-purple-950/20 shadow-sm'
+                        ? 'border-[#18181B] bg-[#FAF7F2] shadow-sm'
                         : isEven
-                        ? 'border-transparent bg-[#7c3aed08] dark:bg-[#7c3aed15]'
-                        : 'border-transparent bg-[#7c3aed00]'
+                        ? 'border-[#EFE8DE] bg-[#FAF7F2]'
+                        : 'border-transparent hover:bg-[#FAF7F2]'
                     }`}
                   >
                     <div className="flex justify-between items-center">
@@ -1649,7 +1691,7 @@ const CrediariosTab: React.FC = () => {
           {selectedClientData ? (
             <>
               {/* Header do Cliente Selecionado */}
-              <div className="p-4 border-b border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-900/20">
+              <div className="p-4 border-b border-dashed border-[#EFE8DE] bg-white">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-brand-purple/10 text-brand-purple flex items-center justify-center">
@@ -1664,16 +1706,9 @@ const CrediariosTab: React.FC = () => {
                   </div>
                   
                   <div className="flex items-center gap-2">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold border ${
-                      selectedClientData.totalAberto > 0
-                        ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40'
-                    }`}>
-                      {selectedClientData.totalAberto > 0 ? 'Pendente' : 'Quitado'}
-                    </span>
                     <button
                       onClick={handleOpenCreateModal}
-                      className="flex items-center gap-1.5 bg-brand-purple hover:bg-brand-purpleDark text-white px-3 rounded-full text-xs font-bold transition-all shadow-sm active:scale-95"
+                      className="flex items-center gap-1.5 bg-[#18181B] hover:bg-black text-white px-3 rounded-full text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
                       style={{ paddingTop: '7px', paddingBottom: '7px' }}
                     >
                       <Plus size={12} />
@@ -1684,37 +1719,36 @@ const CrediariosTab: React.FC = () => {
 
                 {/* Métricas Consolidadas do Cliente (Formato de Card) */}
                 <div 
-                  className="grid grid-cols-4 gap-2 sm:gap-4 mt-3 p-4 rounded-2xl border border-purple-200 shadow-sm text-xs text-purple-950"
-                  style={{ backgroundColor: '#EFE0F8' }}
+                  className="grid grid-cols-4 gap-2 sm:gap-4 mt-3 p-4 rounded-2xl border border-[#EFE8DE] shadow-sm text-xs bg-[#FAF7F2]"
                 >
                   <div>
-                    <span className="block text-purple-900/70 text-[10px] font-semibold mb-1">Total Lançado</span>
-                    <span className="text-base sm:text-lg font-bold text-purple-950">
+                    <span className="block text-[#18181B] text-[10px] font-semibold mb-1">Total Lançado</span>
+                    <span className="text-base sm:text-lg font-bold text-[#18181B]">
                       {formatCurrency(selectedClientData.totalPagar)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-purple-900/70 text-[10px] font-semibold mb-1">Total Pago</span>
+                    <span className="block text-[#18181B] text-[10px] font-semibold mb-1">Total Pago</span>
                     <span className="text-base sm:text-lg font-bold text-emerald-700">
                       {formatCurrency(selectedClientData.totalPago)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-purple-900/70 text-[10px] font-semibold mb-1">Total Aberto</span>
+                    <span className="block text-[#18181B] text-[10px] font-semibold mb-1">Total Aberto</span>
                     <span className="text-base sm:text-lg font-bold text-rose-700">
                       {formatCurrency(selectedClientData.totalAberto)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-purple-900/70 text-[10px] font-semibold mb-1">Lançamentos</span>
-                    <span className="text-base sm:text-lg font-bold text-purple-950">
+                    <span className="block text-[#18181B] text-[10px] font-semibold mb-1">Lançamentos</span>
+                    <span className="text-base sm:text-lg font-bold text-[#18181B]">
                       {selectedClientData.launchesCount}
                     </span>
                   </div>
                 </div>
               </div>
               {/* Filtros da Coluna 2 */}
-              <div className="p-4 border-b border-dashed border-slate-200 dark:border-slate-700 flex flex-col md:flex-row gap-3 bg-slate-50/20 dark:bg-slate-900/10">
+              <div className="p-4 border-b border-dashed border-[#EFE8DE] flex flex-col md:flex-row gap-3 bg-white">
                 <div className="relative flex-1">
                   <Search size={14} className="absolute inset-y-0 left-3 my-auto text-slate-400" />
                   <input
@@ -1736,16 +1770,16 @@ const CrediariosTab: React.FC = () => {
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {(['Todos', 'Pendente', 'Pago'] as const).map((status) => {
+                  {(['Todos', 'Vencido', 'Pago'] as const).map((status) => {
                     const isSelected = launchStatusFilter === status;
                     return (
                       <button
                         key={status}
                         onClick={() => setLaunchStatusFilter(status)}
-                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold whitespace-nowrap transition-all ${
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0F172A] text-white dark:bg-brand-purple dark:text-white shadow-sm'
-                            : `bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700`
+                            ? 'bg-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                            : 'bg-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
                         }`}
                       >
                         {status}
@@ -1781,7 +1815,8 @@ const CrediariosTab: React.FC = () => {
                   paginatedLaunches.map((launch, idx) => {
                     const pagar = Number(launch.valor_pagar || 0);
                     const pago = Number(launch.valor_pago || 0);
-                    const isPago = !!launch.data_pagamento || (pagar <= pago && pago > 0);
+                    const isPago = Boolean(launch.data_pagamento) || (pagar <= pago && pago > 0);
+                    const isOverdue = isLaunchOverdue(launch);
                     const isEven = idx % 2 === 0;
                     
                     // REF Format: e.g. "Jul/26"
@@ -1800,48 +1835,55 @@ const CrediariosTab: React.FC = () => {
                     return (
                       <div
                         key={launch.id}
-                        className={`p-4 grid grid-cols-12 gap-2 items-center rounded-2xl transition-all duration-200 text-sm text-left ${
+                        className={`p-4 grid grid-cols-12 gap-2 items-center rounded-2xl transition-all duration-200 text-sm text-left text-[#18181B] ${
                           isEven
-                            ? 'bg-[#7c3aed08] dark:bg-[#7c3aed15]'
-                            : 'bg-[#7c3aed00]'
+                            ? 'bg-[#FAF7F2]'
+                            : 'bg-transparent hover:bg-[#FAF7F2]/50'
                         }`}
                       >
-                        <div className="col-span-1 text-slate-600 dark:text-slate-300 font-medium">
+                        <div className="col-span-1 text-[#18181B] font-medium">
                           {formatDate(launch.data_compra)}
                         </div>
-                        <div className="col-span-3 text-slate-700 dark:text-slate-200 font-semibold truncate" title={launch.referente_a || '-'}>
+                        <div className="col-span-3 text-[#18181B] font-semibold truncate" title={launch.referente_a || '-'}>
                           {launch.referente_a || '-'}
                         </div>
-                        <div className="col-span-1 text-slate-700 dark:text-slate-200 font-semibold truncate" title={launch.historico?.descricao || '-'}>
+                        <div className="col-span-1 text-[#18181B] font-semibold truncate" title={launch.historico?.descricao || '-'}>
                           {launch.historico?.descricao || '-'}
                         </div>
-                        <div className="col-span-1 text-slate-600 dark:text-slate-300 font-medium">
-                          {formatDate(launch.data_vencimento)}
+                        <div className="col-span-1 flex flex-col items-start gap-1">
+                          <span className="text-[#18181B] font-medium leading-none">
+                            {formatDate(launch.data_vencimento)}
+                          </span>
+                          {isOverdue && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#FDF2F0] text-[#4C0519] border border-[#ED9781]/40 leading-none">
+                              Vencido
+                            </span>
+                          )}
                         </div>
-                        <div className="col-span-1 text-slate-600 dark:text-slate-300 font-medium truncate">
+                        <div className="col-span-1 text-[#18181B] font-medium truncate">
                           {launch.tipo_pagamento === 'Crediário' 
                             ? `Cred.${launch.parcelas ? ` (${launch.parcelas})` : ''}` 
                             : 'À Vista'}
                         </div>
-                        <div className="col-span-1 font-bold text-brand-purple dark:text-purple-400">
+                        <div className="col-span-1 font-bold text-[#18181B]">
                           {formatCurrency(launch.valor_pagar)}
                         </div>
                         <div className="col-span-2 text-left">
                           {isPago ? (
                             <>
-                              <span className="font-bold text-emerald-600 dark:text-emerald-400 block">
+                              <span className="font-bold text-emerald-600 block">
                                 {formatCurrency(launch.valor_pago)}
                               </span>
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block leading-tight">
+                              <span className="text-[10px] text-[#18181B]/70 font-medium block leading-tight">
                                 {launch.forma_pagamento || 'PIX'}
                                 {Number(launch.valor_taxa_cartao || 0) > 0 && ` (Taxa: ${formatCurrency(launch.valor_taxa_cartao)})`}
                               </span>
                             </>
                           ) : (
-                            <span className="text-slate-400 dark:text-slate-500">-</span>
+                            <span className="text-[#18181B]/40">-</span>
                           )}
                         </div>
-                        <div className="col-span-1 text-slate-600 dark:text-slate-300 font-medium">
+                        <div className="col-span-1 text-[#18181B] font-medium">
                           {isPago ? formatDate(launch.data_pagamento) : '-'}
                         </div>
                         <div className="col-span-1 flex items-center justify-center gap-1">
@@ -1891,8 +1933,8 @@ const CrediariosTab: React.FC = () => {
                       disabled={currentPage === 1}
                       className={`p-2 rounded-xl border transition-all cursor-pointer ${
                         currentPage === 1
-                          ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-brand-purple hover:border-brand-purple active:scale-95'
+                          ? 'opacity-40 cursor-not-allowed border-[#dfdfdf] bg-[#dfdfdf] text-[#888888]'
+                          : 'border-black bg-black hover:bg-[#27272A] text-white active:scale-95'
                       }`}
                       title="Página Anterior"
                     >
@@ -1902,10 +1944,10 @@ const CrediariosTab: React.FC = () => {
                       <button
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                        className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                           currentPage === pageNum
-                            ? 'bg-brand-purple border-brand-purple text-white shadow-md shadow-brand-purple/20'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-purple hover:border-brand-purple active:scale-95'
+                            ? 'bg-black text-white shadow-md ring-1 ring-black font-extrabold'
+                            : 'bg-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B] active:scale-95'
                         }`}
                       >
                         {pageNum}
@@ -1916,8 +1958,8 @@ const CrediariosTab: React.FC = () => {
                       disabled={currentPage === totalLaunchesPages}
                       className={`p-2 rounded-xl border transition-all cursor-pointer ${
                         currentPage === totalLaunchesPages
-                          ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-brand-purple hover:border-brand-purple active:scale-95'
+                          ? 'opacity-40 cursor-not-allowed border-[#dfdfdf] bg-[#dfdfdf] text-[#888888]'
+                          : 'border-black bg-black hover:bg-[#27272A] text-white active:scale-95'
                       }`}
                       title="Próxima Página"
                     >
@@ -2060,7 +2102,7 @@ const CrediariosTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAbertoCrediariosModal(false)}
-                  className="px-5 py-2.5 text-xs font-bold text-white bg-brand-purple hover:bg-brand-purple/90 rounded-xl transition-all shadow-md shadow-brand-purple/10 cursor-pointer"
+                  className="px-5 py-2.5 text-xs font-bold text-white bg-[#18181B] hover:bg-black rounded-xl transition-all shadow-md cursor-pointer"
                 >
                   Fechar
                 </button>
@@ -2176,10 +2218,10 @@ const CrediariosTab: React.FC = () => {
                           key={forma}
                           type="button"
                           onClick={() => setBaixaFormaPagamento(forma)}
-                          className={`py-2 rounded-xl text-xs font-bold transition-all border ${
+                          className={`py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                             isSelected
-                              ? 'bg-brand-purple border-brand-purple text-white shadow-sm'
-                              : `border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800`
+                              ? 'bg-black border-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                              : 'bg-[#dfdfdf] border-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
                           }`}
                         >
                           {forma.toUpperCase()}
@@ -2195,10 +2237,10 @@ const CrediariosTab: React.FC = () => {
                           key={forma}
                           type="button"
                           onClick={() => setBaixaFormaPagamento(forma)}
-                          className={`py-1.5 rounded-xl text-[10px] font-bold transition-all border ${
+                          className={`py-1.5 rounded-xl text-[10px] font-bold transition-all border cursor-pointer ${
                             isSelected
-                              ? 'bg-brand-purple border-brand-purple text-white shadow-sm'
-                              : `border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800`
+                              ? 'bg-black border-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                              : 'bg-[#dfdfdf] border-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
                           }`}
                         >
                           {forma}
@@ -2236,7 +2278,7 @@ const CrediariosTab: React.FC = () => {
                   <button
                     type="submit"
                     disabled={baixaSubmitting}
-                    className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                    className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
                   >
                     {baixaSubmitting ? 'Salvando...' : 'Dar Baixa'}
                   </button>
@@ -2337,7 +2379,7 @@ const CrediariosTab: React.FC = () => {
                   <button
                     type="submit"
                     disabled={editSubmitting}
-                    className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                    className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
                   >
                     {editSubmitting ? 'Salvando...' : 'Salvar Alterações'}
                   </button>
@@ -2486,10 +2528,10 @@ const CrediariosTab: React.FC = () => {
                           key={type}
                           type="button"
                           onClick={() => setCreateType(type)}
-                          className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
+                          className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-white dark:bg-slate-700 text-brand-purple shadow-sm'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                              ? 'bg-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                              : 'bg-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
                           }`}
                         >
                           {type === 'A vista' ? 'À Vista' : 'Parcelado (Crediário)'}
@@ -2679,7 +2721,7 @@ const CrediariosTab: React.FC = () => {
                       <button
                         type="submit"
                         disabled={createSubmitting}
-                        className="bg-brand-purple hover:bg-brand-purpleDark text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                        className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
                       >
                         {createSubmitting ? 'Salvando...' : 'Gerar Lançamento'}
                       </button>
@@ -2899,7 +2941,7 @@ const CrediariosTab: React.FC = () => {
                           setPdfStartDate(label === 'Este ano' || label === 'Tudo' ? fmt(s) : fmtLocal(s));
                           setPdfEndDate(label === 'Este ano' || label === 'Tudo' ? fmtLocal(e) : fmtLocal(e));
                         }}
-                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-brand-purple hover:text-brand-purple transition-all`}
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold bg-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B] transition-all cursor-pointer`}
                       >
                         {label}
                       </button>
@@ -2921,7 +2963,7 @@ const CrediariosTab: React.FC = () => {
                   type="button"
                   onClick={generatePdfReport}
                   disabled={!pdfStartDate || !pdfEndDate || isGeneratingPdf}
-                  className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <FileText size={15} />
                   {isGeneratingPdf ? 'Gerando...' : 'Gerar PDF'}
