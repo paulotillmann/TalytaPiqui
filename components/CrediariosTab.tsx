@@ -26,7 +26,10 @@ import {
   Phone,
   Trash2,
   Pencil,
-  FileText
+  FileText,
+  RotateCcw,
+  Sparkles,
+  Zap
 } from 'lucide-react';
 
 interface Crediario {
@@ -101,7 +104,7 @@ const CrediariosTab: React.FC = () => {
 
   // Filtros da Coluna 2 (Lançamentos)
   const [launchSearch, setLaunchSearch] = useState<string>('');
-  const [launchStatusFilter, setLaunchStatusFilter] = useState<'Todos' | 'Vencido' | 'Pago'>('Todos');
+  const [launchStatusFilter, setLaunchStatusFilter] = useState<'Todos' | 'Em Aberto' | 'Parcial' | 'Vencido' | 'Pago'>('Todos');
 
   // Paginação dos Lançamentos (Coluna 2)
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -255,7 +258,9 @@ const CrediariosTab: React.FC = () => {
 
   const handleOpenBaixaModal = (launch: Crediario) => {
     setSelectedLaunchForBaixa(launch);
-    const pendingAmount = Number(launch.valor_pagar || 0) - Number(launch.valor_pago || 0);
+    const totalPagar = Number(launch.valor_pagar || 0);
+    const totalPago = Number(launch.valor_pago || 0);
+    const pendingAmount = Math.max(0, totalPagar - totalPago);
     setBaixaValorPago(formatCurrencyInput(pendingAmount > 0 ? pendingAmount : 0));
     
     // Set default payment date to today in YYYY-MM-DD
@@ -282,13 +287,23 @@ const CrediariosTab: React.FC = () => {
     const taxaNum = parseCurrencyInputToNumber(baixaValorTaxaCartao);
 
     if (valorPagoNum <= 0) {
-      setBaixaError('O valor pago deve ser maior que zero.');
+      setBaixaError('O valor a receber deve ser maior que zero.');
+      setBaixaSubmitting(false);
+      return;
+    }
+
+    const totalPagar = Number(selectedLaunchForBaixa.valor_pagar || 0);
+    const pagoAnterior = Number(selectedLaunchForBaixa.valor_pago || 0);
+    const saldoPendente = Math.max(0, totalPagar - pagoAnterior);
+
+    if (valorPagoNum > saldoPendente + 0.01) {
+      setBaixaError(`O valor informado (${formatCurrency(valorPagoNum)}) é maior que o saldo devedor restante (${formatCurrency(saldoPendente)}).`);
       setBaixaSubmitting(false);
       return;
     }
 
     try {
-      const novoValorPago = Number(selectedLaunchForBaixa.valor_pago || 0) + valorPagoNum;
+      const novoValorPago = Number((pagoAnterior + valorPagoNum).toFixed(2));
 
       const { data, error } = await supabase
         .from('crediarios')
@@ -297,7 +312,7 @@ const CrediariosTab: React.FC = () => {
           data_pagamento: new Date(baixaDataPagamento + 'T12:00:00Z').toISOString(),
           forma_pagamento: baixaFormaPagamento,
           valor_taxa_cartao: taxaNum,
-          referente_a: baixaReferenteA,
+          referente_a: baixaReferenteA.trim() || selectedLaunchForBaixa.referente_a || null,
           updated_at: new Date().toISOString()
         })
         .eq('id', selectedLaunchForBaixa.id)
@@ -324,6 +339,52 @@ const CrediariosTab: React.FC = () => {
       setBaixaError(err.message || 'Erro ao processar baixa.');
     } finally {
       setBaixaSubmitting(false);
+    }
+  };
+
+  const handleEstornarPagamento = async (launch: Crediario) => {
+    const valorPagoAtual = Number(launch.valor_pago || 0);
+    if (!confirm(`Deseja realmente estornar o pagamento de ${formatCurrency(valorPagoAtual)} deste lançamento?\nO lançamento voltará a ter status em aberto.`)) {
+      return;
+    }
+
+    setEditSubmitting(true);
+    try {
+      const { data, error } = await supabase
+        .from('crediarios')
+        .update({
+          valor_pago: 0,
+          data_pagamento: null,
+          forma_pagamento: null,
+          valor_taxa_cartao: 0,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', launch.id)
+        .select(`
+          *,
+          crediarios_clientes (
+            cliente_id,
+            clientes (nome, celular, outrasinformacoes)
+          ),
+          historico (descricao)
+        `);
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        const updatedLaunch = data[0];
+        setCrediarios(prev => prev.map(c => c.id === updatedLaunch.id ? updatedLaunch : c));
+      }
+
+      if (showEditModal) {
+        setShowEditModal(false);
+        setSelectedLaunchForEdit(null);
+      }
+    } catch (err: any) {
+      console.error('Erro ao estornar pagamento:', err);
+      alert('Erro ao estornar pagamento: ' + err.message);
+    } finally {
+      setEditSubmitting(false);
     }
   };
 
@@ -670,11 +731,11 @@ const CrediariosTab: React.FC = () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      // Filtrar crediários: em aberto (sem pagamento), vencidos, e dentro do período de vencimento
+      // Filtrar crediários: com saldo em aberto (mesmo com baixa parcial), vencidos, e dentro do período de vencimento
       const overdueItems = crediarios.filter((c) => {
         const pagar = Number(c.valor_pagar || 0);
         const pago = Number(c.valor_pago || 0);
-        const isPending = !c.data_pagamento && pagar > pago;
+        const isPending = (pagar - pago) > 0.001;
         if (!isPending) return false;
 
         if (!c.data_vencimento) return false;
@@ -1032,8 +1093,8 @@ const CrediariosTab: React.FC = () => {
   const isLaunchOverdue = (launch: Crediario) => {
     const pagar = Number(launch.valor_pagar || 0);
     const pago = Number(launch.valor_pago || 0);
-    const isAberto = !launch.data_pagamento && pagar > pago;
-    return isAberto && isDateOverdue(launch.data_vencimento);
+    const isPending = (pagar - pago) > 0.001;
+    return isPending && isDateOverdue(launch.data_vencimento);
   };
 
   // Nomes dos meses para o seletor
@@ -1080,7 +1141,7 @@ const CrediariosTab: React.FC = () => {
 
       totalPagar += pagar;
       totalPago += pago;
-      totalAberto += c.data_pagamento ? 0 : Math.max(0, pagar - pago);
+      totalAberto += Math.max(0, pagar - pago);
       totalTaxas += taxa;
     });
 
@@ -1093,12 +1154,12 @@ const CrediariosTab: React.FC = () => {
     };
   }, [filteredByPeriod]);
 
-  // Crediários em aberto do período geral filtrado
+  // Crediários em aberto do período geral filtrado (inclui baixas parciais pendentes)
   const abertoCrediarios = useMemo(() => {
     const list = filteredByPeriod.filter((c) => {
       const pagar = Number(c.valor_pagar || 0);
       const pago = Number(c.valor_pago || 0);
-      return !c.data_pagamento && (pagar - pago > 0);
+      return (pagar - pago) > 0.001;
     });
 
     return list.sort((a, b) => {
@@ -1172,7 +1233,7 @@ const CrediariosTab: React.FC = () => {
 
       groups[clienteId].totalPagar += pagar;
       groups[clienteId].totalPago += pago;
-      groups[clienteId].totalAberto += c.data_pagamento ? 0 : Math.max(0, pagar - pago);
+      groups[clienteId].totalAberto += Math.max(0, pagar - pago);
       groups[clienteId].launchesCount += 1;
       groups[clienteId].launches.push(c);
     });
@@ -1230,22 +1291,30 @@ const CrediariosTab: React.FC = () => {
     return selectedClientData.launches.filter((launch) => {
       const desc = launch.historico?.descricao?.toLowerCase() || '';
       const form = launch.forma_pagamento?.toLowerCase() || '';
+      const refStr = launch.referente_a?.toLowerCase() || '';
       const valPagarStr = String(launch.valor_pagar || '');
       const valPagoStr = String(launch.valor_pago || '');
 
       const matchText = !term ||
         desc.includes(term) ||
         form.includes(term) ||
+        refStr.includes(term) ||
         valPagarStr.includes(term) ||
         valPagoStr.includes(term);
 
       const pagar = Number(launch.valor_pagar || 0);
       const pago = Number(launch.valor_pago || 0);
-      const isAberto = !launch.data_pagamento && pagar > pago;
+      const isQuitado = pagar > 0 && pago >= pagar - 0.001;
+      const isParcial = pago > 0 && pago < pagar - 0.001;
+      const isAberto = (pagar - pago) > 0.001;
 
       let matchStatus = true;
       if (launchStatusFilter === 'Pago') {
-        matchStatus = !isAberto;
+        matchStatus = isQuitado;
+      } else if (launchStatusFilter === 'Parcial') {
+        matchStatus = isParcial;
+      } else if (launchStatusFilter === 'Em Aberto') {
+        matchStatus = isAberto;
       } else if (launchStatusFilter === 'Vencido') {
         matchStatus = isLaunchOverdue(launch);
       }
@@ -1773,7 +1842,7 @@ const CrediariosTab: React.FC = () => {
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {(['Todos', 'Vencido', 'Pago'] as const).map((status) => {
+                  {(['Todos', 'Em Aberto', 'Parcial', 'Vencido', 'Pago'] as const).map((status) => {
                     const isSelected = launchStatusFilter === status;
                     return (
                       <button
@@ -1818,9 +1887,11 @@ const CrediariosTab: React.FC = () => {
                   paginatedLaunches.map((launch, idx) => {
                     const pagar = Number(launch.valor_pagar || 0);
                     const pago = Number(launch.valor_pago || 0);
-                    const isPago = Boolean(launch.data_pagamento) || (pagar <= pago && pago > 0);
+                    const isQuitado = pagar > 0 && pago >= pagar - 0.001;
+                    const isParcial = pago > 0 && pago < pagar - 0.001;
                     const isOverdue = isLaunchOverdue(launch);
                     const isEven = idx % 2 === 0;
+                    const saldoPendente = Math.max(0, pagar - pago);
                     
                     // REF Format: e.g. "Jul/26"
                     let refText = '-';
@@ -1872,38 +1943,69 @@ const CrediariosTab: React.FC = () => {
                           {formatCurrency(launch.valor_pagar)}
                         </div>
                         <div className="col-span-2 text-left">
-                          {isPago ? (
-                            <>
-                              <span className="font-bold text-emerald-600 block">
-                                {formatCurrency(launch.valor_pago)}
-                              </span>
-                              <span className="text-[10px] text-[#18181B]/70 font-medium block leading-tight">
+                          {isQuitado ? (
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-extrabold text-[#18181B] text-sm">
+                                  {formatCurrency(launch.valor_pago)}
+                                </span>
+                                <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#86EFAC] leading-none shadow-xs">
+                                  Quitado
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-[#6B6D76] font-medium block leading-tight">
                                 {launch.forma_pagamento || 'PIX'}
                                 {Number(launch.valor_taxa_cartao || 0) > 0 && ` (Taxa: ${formatCurrency(launch.valor_taxa_cartao)})`}
                               </span>
-                            </>
+                            </div>
+                          ) : isParcial ? (
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-extrabold text-[#18181B] text-sm">
+                                  {formatCurrency(launch.valor_pago)}
+                                </span>
+                                <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-[#FEF9C3] text-[#854D0E] border border-[#FDE047] leading-none shadow-xs">
+                                  Parcial
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[10.5px]">
+                                <span className="font-bold text-[#DC2626]">
+                                  Restam: {formatCurrency(saldoPendente)}
+                                </span>
+                                {launch.forma_pagamento && (
+                                  <span className="text-[10px] text-[#6B6D76] font-medium">
+                                    &bull; {launch.forma_pagamento}
+                                  </span>
+                                )}
+                              </div>
+                              {Number(launch.valor_taxa_cartao || 0) > 0 && (
+                                <span className="text-[9.5px] text-[#6B6D76] font-medium block">
+                                  Taxa: {formatCurrency(launch.valor_taxa_cartao)}
+                                </span>
+                              )}
+                            </div>
                           ) : (
                             <span className="text-[#18181B]/40">-</span>
                           )}
                         </div>
-                        <div className="col-span-1 text-[#18181B] font-medium">
-                          {isPago ? formatDate(launch.data_pagamento) : '-'}
+                        <div className="col-span-1 text-[#18181B] font-medium text-xs">
+                          {pago > 0 ? formatDate(launch.data_pagamento) : '-'}
                         </div>
                         <div className="col-span-1 flex items-center justify-center gap-1">
-                          {!isPago && (
+                          {!isQuitado && (
                             <button
                               onClick={() => handleOpenBaixaModal(launch)}
-                              className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors active:scale-95"
-                              title="Dar Baixa no Pagamento"
+                              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors active:scale-95 cursor-pointer"
+                              title={isParcial ? "Dar Baixa Parcial ou Quitar Saldo Restante" : "Dar Baixa no Pagamento"}
                             >
                               <CheckCircle2 size={16} />
                             </button>
                           )}
-                          {isPago && (
+                          {pago > 0 && (
                             <button
                               onClick={() => handleOpenEditModal(launch)}
                               className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors active:scale-95 cursor-pointer"
-                              title="Editar Dados do Lançamento Pago"
+                              title="Editar / Ver Detalhes do Pagamento"
                             >
                               <Pencil size={16} />
                             </button>
@@ -2117,179 +2219,274 @@ const CrediariosTab: React.FC = () => {
 
       {/* MODAL DE BAIXA DE PAGAMENTO */}
       <AnimatePresence>
-        {showBaixaModal && selectedLaunchForBaixa && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className={`w-full max-w-md rounded-[24px] border ${A.border} ${A.card} p-6 shadow-2xl space-y-4 text-left`}
-            >
-              <div className="flex items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3 text-brand-purple">
-                  <CheckCircle2 size={24} />
-                  <h3 className={`font-bold text-lg ${A.textPrimary}`}>
-                    Dar Baixa no Pagamento
-                  </h3>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowBaixaModal(false);
-                    setSelectedLaunchForBaixa(null);
-                  }}
-                  className={`p-1.5 rounded-lg ${A.bgHover} ${A.textMuted} hover:text-rose-500 transition-colors`}
-                >
-                  <X size={18} />
-                </button>
-              </div>
+        {showBaixaModal && selectedLaunchForBaixa && (() => {
+          const totalPagar = Number(selectedLaunchForBaixa.valor_pagar || 0);
+          const pagoAnterior = Number(selectedLaunchForBaixa.valor_pago || 0);
+          const saldoPendente = Math.max(0, totalPagar - pagoAnterior);
+          const currentInputAmount = parseCurrencyInputToNumber(baixaValorPago);
+          const remainingAfterBaixa = Math.max(0, Number((saldoPendente - currentInputAmount).toFixed(2)));
+          const isExceeding = currentInputAmount > saldoPendente + 0.001;
+          const isFullSettlement = currentInputAmount >= saldoPendente - 0.001 && currentInputAmount > 0 && !isExceeding;
+          const isPartialSettlement = currentInputAmount > 0 && currentInputAmount < saldoPendente - 0.001;
 
-              {baixaError && (
-                <div className="flex items-start gap-3 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/20 dark:border-rose-800/40 text-rose-800 dark:text-rose-300 text-xs font-semibold shadow-sm">
-                  <AlertCircle size={16} className="text-rose-500 flex-shrink-0 mt-0.5" />
-                  <span>{baixaError}</span>
-                </div>
-              )}
-
-              <div className="text-xs space-y-1.5">
-                <p className={`${A.textMuted}`}>
-                  Cliente: <strong className={`${A.textPrimary}`}>{selectedClientData?.nome}</strong>
-                </p>
-                <p className={`${A.textMuted}`}>
-                  Histórico: <strong className={`${A.textPrimary}`}>{selectedLaunchForBaixa.historico?.descricao || '-'}</strong>
-                </p>
-                <p className={`${A.textMuted}`}>
-                  Valor Lançado: <strong className={`${A.textPrimary}`}>{formatCurrency(selectedLaunchForBaixa.valor_pagar)}</strong>
-                </p>
-                <p className={`${A.textMuted}`}>
-                  Valor Pago Anteriormente: <strong className={`${A.textPrimary}`}>{formatCurrency(selectedLaunchForBaixa.valor_pago || 0)}</strong>
-                </p>
-                <p className={`${A.textMuted}`}>
-                  Saldo Pendente: <strong className="text-rose-500">{formatCurrency(Number(selectedLaunchForBaixa.valor_pagar || 0) - Number(selectedLaunchForBaixa.valor_pago || 0))}</strong>
-                </p>
-              </div>
-
-              <form onSubmit={handleConfirmBaixa} className="space-y-4 pt-2">
-                <div className="space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    Referente a
-                  </label>
-                  <input
-                    type="text"
-                    value={baixaReferenteA}
-                    onChange={(e) => setBaixaReferenteA(e.target.value)}
-                    placeholder="Descrição referente ao lançamento..."
-                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    Valor a Receber Agora *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={baixaValorPago}
-                    onChange={(e) => setBaixaValorPago(formatCurrencyInput(e.target.value))}
-                    placeholder="R$ 0,00"
-                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    Data do Pagamento *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={baixaDataPagamento}
-                    onChange={(e) => setBaixaDataPagamento(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    Forma de Pagamento *
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {['dinheiro', 'PIX', 'cartão'].map((forma) => {
-                      const isSelected = baixaFormaPagamento === forma;
-                      return (
-                        <button
-                          key={forma}
-                          type="button"
-                          onClick={() => setBaixaFormaPagamento(forma)}
-                          className={`py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                            isSelected
-                              ? 'bg-black border-black text-white shadow-sm ring-2 ring-black font-extrabold'
-                              : 'bg-[#dfdfdf] border-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
-                          }`}
-                        >
-                          {forma.toUpperCase()}
-                        </button>
-                      );
-                    })}
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                className={`w-full max-w-lg rounded-[24px] border ${A.border} ${A.card} p-6 shadow-2xl space-y-4 text-left max-h-[90vh] overflow-y-auto`}
+              >
+                <div className="flex items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-3 text-emerald-600">
+                    <CheckCircle2 size={24} />
+                    <div>
+                      <h3 className={`font-bold text-lg ${A.textPrimary}`}>
+                        Dar Baixa no Pagamento
+                      </h3>
+                      <p className={`text-xs ${A.textMuted}`}>
+                        {selectedLaunchForBaixa.tipo_pagamento === 'Crediário' && selectedLaunchForBaixa.parcelas
+                          ? `Parcela ${selectedLaunchForBaixa.parcelas}`
+                          : 'Lançamento À Vista'} &bull; {selectedClientData?.nome}
+                      </p>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-                    {['cartão BB', 'cartão Santander', 'Cartão Nubank', 'Cartão Sicoob'].map((forma) => {
-                      const isSelected = baixaFormaPagamento === forma;
-                      return (
-                        <button
-                          key={forma}
-                          type="button"
-                          onClick={() => setBaixaFormaPagamento(forma)}
-                          className={`py-1.5 rounded-xl text-[10px] font-bold transition-all border cursor-pointer ${
-                            isSelected
-                              ? 'bg-black border-black text-white shadow-sm ring-2 ring-black font-extrabold'
-                              : 'bg-[#dfdfdf] border-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
-                          }`}
-                        >
-                          {forma}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
-                    Taxa do Cartão (Opcional)
-                  </label>
-                  <input
-                    type="text"
-                    value={baixaValorTaxaCartao}
-                    onChange={(e) => setBaixaValorTaxaCartao(formatCurrencyInput(e.target.value))}
-                    placeholder="R$ 0,00"
-                    disabled={!baixaFormaPagamento.toLowerCase().includes('cartão')}
-                    className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText} disabled:opacity-50`}
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                   <button
-                    type="button"
                     onClick={() => {
                       setShowBaixaModal(false);
                       setSelectedLaunchForBaixa(null);
                     }}
-                    className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all`}
+                    className={`p-1.5 rounded-lg ${A.bgHover} ${A.textMuted} hover:text-rose-500 transition-colors`}
                   >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={baixaSubmitting}
-                    className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
-                  >
-                    {baixaSubmitting ? 'Salvando...' : 'Dar Baixa'}
+                    <X size={18} />
                   </button>
                 </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
+
+                {baixaError && (
+                  <div className="flex items-start gap-3 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/20 dark:border-rose-800/40 text-rose-800 dark:text-rose-300 text-xs font-semibold shadow-sm">
+                    <AlertCircle size={16} className="text-rose-500 flex-shrink-0 mt-0.5" />
+                    <span>{baixaError}</span>
+                  </div>
+                )}
+
+                {/* Resumo Financeiro em Cards */}
+                <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[#FAF7F2] border border-[#EFE8DE] text-left">
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Valor Lançado</span>
+                    <span className="text-sm font-bold text-[#18181B]">{formatCurrency(totalPagar)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Já Pago</span>
+                    <span className="text-sm font-bold text-emerald-700">{formatCurrency(pagoAnterior)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Saldo Pendente</span>
+                    <span className="text-sm font-extrabold text-rose-600">{formatCurrency(saldoPendente)}</span>
+                  </div>
+                </div>
+
+                <form onSubmit={handleConfirmBaixa} className="space-y-4 pt-1">
+                  {/* Atalhos Rápidos */}
+                  <div className="space-y-1.5">
+                    <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted} flex items-center justify-between`}>
+                      <span>Atalhos de Pagamento</span>
+                      <span className="text-[9.5px] font-normal lowercase">clique para preencher</span>
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setBaixaValorPago(formatCurrencyInput(saldoPendente))}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#18181B] text-white hover:bg-black transition-all shadow-sm flex items-center gap-1 active:scale-95 cursor-pointer"
+                      >
+                        <Sparkles size={12} />
+                        Quitar Total ({formatCurrency(saldoPendente)})
+                      </button>
+                      {saldoPendente > 50 && (
+                        <button
+                          type="button"
+                          onClick={() => setBaixaValorPago(formatCurrencyInput(Number((saldoPendente / 2).toFixed(2))))}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#dfdfdf] hover:bg-[#cfcfcf] text-[#18181B] transition-all active:scale-95 cursor-pointer"
+                        >
+                          50% ({formatCurrency(saldoPendente / 2)})
+                        </button>
+                      )}
+                      {saldoPendente >= 50 && saldoPendente !== 50 && (
+                        <button
+                          type="button"
+                          onClick={() => setBaixaValorPago(formatCurrencyInput(50))}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#dfdfdf] hover:bg-[#cfcfcf] text-[#18181B] transition-all active:scale-95 cursor-pointer"
+                        >
+                          R$ 50,00
+                        </button>
+                      )}
+                      {saldoPendente >= 100 && saldoPendente !== 100 && (
+                        <button
+                          type="button"
+                          onClick={() => setBaixaValorPago(formatCurrencyInput(100))}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#dfdfdf] hover:bg-[#cfcfcf] text-[#18181B] transition-all active:scale-95 cursor-pointer"
+                        >
+                          R$ 100,00
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                      Valor a Receber Agora *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={baixaValorPago}
+                      onChange={(e) => setBaixaValorPago(formatCurrencyInput(e.target.value))}
+                      placeholder="R$ 0,00"
+                      className={`w-full p-2.5 rounded-xl border outline-none text-base font-bold ${A.inputText}`}
+                    />
+                  </div>
+
+                  {/* Feedback / Preview em Tempo Real (Ideia 1) */}
+                  {isFullSettlement && (
+                    <div className="flex items-center gap-2 p-3 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] text-[#166534] text-xs font-semibold shadow-xs">
+                      <Sparkles size={16} className="text-[#16A34A] flex-shrink-0" />
+                      <span>
+                        ✨ <strong>Quitação Total:</strong> Este recebimento de <strong>{formatCurrency(currentInputAmount)}</strong> quitará 100% desta conta.
+                      </span>
+                    </div>
+                  )}
+
+                  {isPartialSettlement && (
+                    <div className="flex items-center gap-2 p-3 rounded-2xl border border-[#FDE047] bg-[#FEFCE8] text-[#854D0E] text-xs font-semibold shadow-xs">
+                      <Zap size={16} className="text-[#CA8A04] flex-shrink-0" />
+                      <span>
+                        ⚡ <strong>Baixa Parcial:</strong> Restará um saldo devedor de <strong className="text-[#DC2626] font-bold">{formatCurrency(remainingAfterBaixa)}</strong> para este lançamento.
+                      </span>
+                    </div>
+                  )}
+
+                  {isExceeding && (
+                    <div className="flex items-center gap-2 p-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] text-xs font-semibold shadow-xs">
+                      <AlertCircle size={16} className="text-[#DC2626] flex-shrink-0" />
+                      <span>
+                        ⚠️ O valor informado ({formatCurrency(currentInputAmount)}) é maior que o saldo devedor ({formatCurrency(saldoPendente)}).
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                        Data do Pagamento *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={baixaDataPagamento}
+                        onChange={(e) => setBaixaDataPagamento(e.target.value)}
+                        className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                        Taxa do Cartão (Opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={baixaValorTaxaCartao}
+                        onChange={(e) => setBaixaValorTaxaCartao(formatCurrencyInput(e.target.value))}
+                        placeholder="R$ 0,00"
+                        disabled={!baixaFormaPagamento.toLowerCase().includes('cartão')}
+                        className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText} disabled:opacity-50`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                      Forma de Pagamento *
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {['dinheiro', 'PIX', 'cartão'].map((forma) => {
+                        const isSelected = baixaFormaPagamento === forma;
+                        return (
+                          <button
+                            key={forma}
+                            type="button"
+                            onClick={() => setBaixaFormaPagamento(forma)}
+                            className={`py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                              isSelected
+                                ? 'bg-black border-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                                : 'bg-[#dfdfdf] border-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
+                            }`}
+                          >
+                            {forma.toUpperCase()}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 mt-1.5">
+                      {['cartão BB', 'cartão Santander', 'Cartão Nubank', 'Cartão Sicoob'].map((forma) => {
+                        const isSelected = baixaFormaPagamento === forma;
+                        return (
+                          <button
+                            key={forma}
+                            type="button"
+                            onClick={() => setBaixaFormaPagamento(forma)}
+                            className={`py-1.5 rounded-xl text-[10px] font-bold transition-all border cursor-pointer ${
+                              isSelected
+                                ? 'bg-black border-black text-white shadow-sm ring-2 ring-black font-extrabold'
+                                : 'bg-[#dfdfdf] border-[#dfdfdf] text-[#555555] hover:bg-[#cfcfcf] hover:text-[#18181B]'
+                            }`}
+                          >
+                            {forma}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className={`text-[10px] font-bold uppercase tracking-wider ${A.textMuted}`}>
+                      Referente a (Opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={baixaReferenteA}
+                      onChange={(e) => setBaixaReferenteA(e.target.value)}
+                      placeholder="Descrição referente ao lançamento..."
+                      className={`w-full p-2.5 rounded-xl border outline-none text-sm font-medium ${A.inputText}`}
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowBaixaModal(false);
+                        setSelectedLaunchForBaixa(null);
+                      }}
+                      className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all`}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={baixaSubmitting || isExceeding || currentInputAmount <= 0}
+                      className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                    >
+                      {baixaSubmitting 
+                        ? 'Salvando...' 
+                        : isFullSettlement 
+                        ? 'Confirmar Quitação Total' 
+                        : 'Confirmar Baixa Parcial'}
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            </div>
+          );
+        })()}
       </AnimatePresence>
 
       {/* MODAL DE EDIÇÃO DE PAGAMENTO BAIXADO */}
@@ -2340,6 +2537,11 @@ const CrediariosTab: React.FC = () => {
                 <p className={`${A.textMuted}`}>
                   Valor Pago: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(selectedLaunchForEdit.valor_pago || 0)}</strong>
                 </p>
+                {Number(selectedLaunchForEdit.valor_pagar || 0) - Number(selectedLaunchForEdit.valor_pago || 0) > 0 && (
+                  <p className={`${A.textMuted}`}>
+                    Saldo Restante: <strong className="text-rose-600">{formatCurrency(Number(selectedLaunchForEdit.valor_pagar || 0) - Number(selectedLaunchForEdit.valor_pago || 0))}</strong>
+                  </p>
+                )}
               </div>
 
               <form onSubmit={handleConfirmEdit} className="space-y-4 pt-2">
@@ -2368,24 +2570,39 @@ const CrediariosTab: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowEditModal(false);
-                      setSelectedLaunchForEdit(null);
-                    }}
-                    className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all`}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={editSubmitting}
-                    className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
-                  >
-                    {editSubmitting ? 'Salvando...' : 'Salvar Alterações'}
-                  </button>
+                <div className="flex justify-between items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                  {Number(selectedLaunchForEdit.valor_pago || 0) > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleEstornarPagamento(selectedLaunchForEdit)}
+                      disabled={editSubmitting}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-400 border border-rose-200 dark:border-rose-900 transition-all cursor-pointer disabled:opacity-50"
+                      title="Estornar e zerar pagamentos deste lançamento"
+                    >
+                      <RotateCcw size={14} />
+                      Estornar Pagamento
+                    </button>
+                  ) : <div />}
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowEditModal(false);
+                        setSelectedLaunchForEdit(null);
+                      }}
+                      className={`px-4 py-2 rounded-xl text-sm font-bold ${A.bgHover} transition-all`}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={editSubmitting}
+                      className="bg-[#18181B] hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                    >
+                      {editSubmitting ? 'Salvando...' : 'Salvar Alterações'}
+                    </button>
+                  </div>
                 </div>
               </form>
             </motion.div>

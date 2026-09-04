@@ -1154,29 +1154,29 @@ const ConsorciosTab: React.FC = () => {
 
       {/* Cards de Estatísticas Gerais — Luxury Pastel */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 select-none">
-        {/* Card 1: Total Aberto (Ativos) — Pastel Peach */}
+        {/* Card 1: Total Aberto (Ativos) — Soft Pastel Peach */}
         <motion.div
           whileHover={{ y: -3 }}
           onClick={() => {
             setOpenInstallmentsScope('ativos');
             setShowOpenInstallmentsModal(true);
           }}
-          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#ED9781] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-peach text-[#4C0519] cursor-pointer"
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#FDC5B8] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-[#FFF2EE] text-[#7C2008] cursor-pointer"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-[9.5px] tracking-wider font-bold text-[#4C0519]/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#9C2A10] uppercase truncate">
               Total Aberto (Ativos)
             </span>
-            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#4C0519]">
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#9C2A10]">
               <Calendar size={13} />
             </div>
           </div>
           <div className="my-1 z-10">
-            <span className="text-xl font-extrabold tracking-tight text-[#4C0519] block truncate">
+            <span className="text-xl font-extrabold tracking-tight text-[#7C2008] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(activeGroupsTotals.totalAPagar)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#4C0519]/80 z-10 truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#9C2A10] z-10 truncate">
             <Calendar size={12} className="flex-shrink-0" />
             <span className="truncate text-[10.5px]">
               {activeGroupsTotals.totalAPagarCount} aberta{activeGroupsTotals.totalAPagarCount === 1 ? '' : 's'} {filterPeriodLabel}
@@ -1184,16 +1184,16 @@ const ConsorciosTab: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 2: Total Pago (Ativos) — Pastel Mint */}
+        {/* Card 2: Total Pago (Ativos) — Soft Pastel Mint */}
         <motion.div
           whileHover={{ y: -3 }}
-          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#93E5BD] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-mint text-[#064E3B]"
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#A3E5C4] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-[#EAF8F1] text-[#064E3B]"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-[9.5px] tracking-wider font-bold text-[#064E3B]/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#065F46] uppercase truncate">
               Total Pago (Ativos)
             </span>
-            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#064E3B]">
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#065F46]">
               <CircleCheck size={13} />
             </div>
           </div>
@@ -1202,7 +1202,7 @@ const ConsorciosTab: React.FC = () => {
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(activeGroupsTotals.totalPago)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#064E3B]/80 z-10 truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#065F46] z-10 truncate">
             <CircleCheck size={12} className="flex-shrink-0" />
             <span className="truncate text-[10.5px]">
               {activeGroupsTotals.totalPagoCount} paga{activeGroupsTotals.totalPagoCount === 1 ? '' : 's'} {filterPeriodLabel}
@@ -1210,7 +1210,7 @@ const ConsorciosTab: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 3: Em Aberto (Grupo) — Pastel Ochre */}
+        {/* Card 3: Em Aberto (Grupo) — Soft Pastel Ochre */}
         <motion.div
           whileHover={{ y: -3 }}
           onClick={() => {
@@ -1219,24 +1219,24 @@ const ConsorciosTab: React.FC = () => {
               setShowOpenInstallmentsModal(true);
             }
           }}
-          className={`relative overflow-hidden p-3.5 sm:p-4 border border-[#E5C294] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-ochre text-[#451A03] ${
+          className={`relative overflow-hidden p-3.5 sm:p-4 border border-[#F8D7A4] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-[#FEF6E9] text-[#78350F] ${
             selectedGrupoId ? 'cursor-pointer' : ''
           }`}
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-[9.5px] tracking-wider font-bold text-[#451A03]/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#92400E] uppercase truncate">
               Em Aberto (Grupo)
             </span>
-            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#451A03]">
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#92400E]">
               <Calendar size={13} />
             </div>
           </div>
           <div className="my-1 z-10">
-            <span className="text-xl font-extrabold tracking-tight text-[#451A03] block truncate">
+            <span className="text-xl font-extrabold tracking-tight text-[#78350F] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(grupoTotals.totalAPagar)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#451A03]/80 z-10 truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#92400E] z-10 truncate">
             <Calendar size={12} className="flex-shrink-0" />
             <span className="truncate text-[10.5px]">
               {grupoTotals.totalAPagarCount} aberta{grupoTotals.totalAPagarCount === 1 ? '' : 's'} {filterPeriodLabel}
@@ -1244,25 +1244,25 @@ const ConsorciosTab: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 4: Pagos (Grupo) — Pastel Blue */}
+        {/* Card 4: Pagos (Grupo) — Soft Pastel Blue */}
         <motion.div
           whileHover={{ y: -3 }}
-          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#9DC0F5] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-blue text-[#082F49]"
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#BFDBFE] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-[#EFF6FF] text-[#1E3A8A]"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-[9.5px] tracking-wider font-bold text-[#082F49]/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#1E40AF] uppercase truncate">
               Pagos (Grupo)
             </span>
-            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#082F49]">
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#1E40AF]">
               <CircleCheck size={13} />
             </div>
           </div>
           <div className="my-1 z-10">
-            <span className="text-xl font-extrabold tracking-tight text-[#082F49] block truncate">
+            <span className="text-xl font-extrabold tracking-tight text-[#1E3A8A] block truncate">
               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(grupoTotals.totalPago)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#082F49]/80 z-10 truncate">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#1E40AF] z-10 truncate">
             <CircleCheck size={12} className="flex-shrink-0" />
             <span className="truncate text-[10.5px]">
               {grupoTotals.totalPagoCount} paga{grupoTotals.totalPagoCount === 1 ? '' : 's'} {filterPeriodLabel}
@@ -1270,58 +1270,58 @@ const ConsorciosTab: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 5: Retirada do Mês — Pastel Peach */}
+        {/* Card 5: Retirada do Mês — Soft Pastel Purple */}
         <motion.div
           whileHover={{ y: -3 }}
-          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#ED9781] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-pastel-peach text-[#4C0519]"
+          className="relative overflow-hidden p-3.5 sm:p-4 border border-[#DDD6FE] rounded-[18px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[96px] transition-all duration-200 bg-[#F5F0FF] text-[#581C87]"
         >
           <div className="flex justify-between items-start z-10 gap-1">
-            <span className="text-[9.5px] tracking-wider font-bold text-[#4C0519]/70 uppercase truncate">
+            <span className="text-[9.5px] tracking-wider font-bold text-[#6B21A8] uppercase truncate">
               RETIRADA ({['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][targetMonth]}/{String(targetYear).substring(2)})
             </span>
-            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#4C0519]">
+            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#6B21A8]">
               <ArrowUpRight size={13} />
             </div>
           </div>
           <div className="my-1 z-10 space-y-0.5">
             {clienteRetiradaMesObj ? (
               <>
-                <span className="text-sm font-extrabold text-[#4C0519] block line-clamp-1 leading-tight">
+                <span className="text-sm font-extrabold text-[#581C87] block line-clamp-1 leading-tight">
                   {clienteRetiradaMesObj.clientes?.nome}
                 </span>
                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-[10px]">
                   <div className="flex items-center">
                     {clienteContempladoStatus === 'atraso' ? (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-[#FDF2F0] text-[#4C0519] border border-[#ED9781]/40">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#4C0519]" />
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
                         Em Atraso
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-pastel-mint text-[#064E3B] border border-[#93E5BD]/40">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#064E3B]" />
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
                         Em Dia
                       </span>
                     )}
                   </div>
-                  <span className="text-[#4C0519]/40 font-bold text-[10px]">•</span>
+                  <span className="text-[#6B21A8]/40 font-bold text-[10px]">•</span>
                   
                   {/* Data de Retirada */}
-                  <span className="text-[10px] font-bold text-[#4C0519]/70">
+                  <span className="text-[10px] font-medium text-[#6B21A8]/80">
                     Retirada:{' '}
-                    <span className="text-[#4C0519] font-extrabold text-[10.5px]">
+                    <span className="text-[#581C87] font-extrabold text-[10.5px]">
                       {formatRetiradaDate(clienteRetiradaMesObj.dataretirada_date)}
                     </span>
                   </span>
                 </div>
               </>
             ) : (
-              <span className="text-xs font-medium text-[#4C0519]/60 block italic">
+              <span className="text-xs font-medium text-[#6B21A8]/70 block italic">
                 Nenhuma retirada
               </span>
             )}
           </div>
           {!clienteRetiradaMesObj && (
-            <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#4C0519]/80 z-10 truncate">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#6B21A8]/80 z-10 truncate">
               <Calendar size={12} className="flex-shrink-0" />
               <span className="truncate">
                 {['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][targetMonth]} de {targetYear}
@@ -1705,40 +1705,40 @@ const ConsorciosTab: React.FC = () => {
               {/* Card 1: A Pagar */}
               <motion.div
                 whileHover={{ y: -3, scale: 1.01 }}
-                className="relative overflow-hidden p-3 border border-[#ED9781] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-pastel-peach text-[#4C0519]"
+                className="relative overflow-hidden p-3 border border-[#FDC5B8] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-[#FFF2EE] text-[#7C2008]"
               >
                 <div className="flex justify-between items-start z-10 gap-1">
-                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#4C0519]/70 uppercase truncate">
+                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#9C2A10] uppercase truncate">
                     A Pagar
                   </span>
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#4C0519]">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#9C2A10]">
                     <Calendar size={12} />
                   </div>
                 </div>
                 <div className="my-1.5 z-10">
-                  <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-[#4C0519] block truncate">
+                  <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-[#7C2008] block truncate">
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totals.totalAPagar)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-[#4C0519] z-10 truncate">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-[#9C2A10] z-10 truncate">
                   <Calendar size={12} />
                   <span className="truncate">
                     {totals.totalAPagarCount} aberta{totals.totalAPagarCount === 1 ? '' : 's'}
                   </span>
                 </div>
-                <Calendar size={64} className="absolute -right-2 -bottom-2 text-[#4C0519]/5 pointer-events-none z-0" />
+                <Calendar size={64} className="absolute -right-2 -bottom-2 text-[#9C2A10]/5 pointer-events-none z-0" />
               </motion.div>
 
               {/* Card 2: Pagos */}
               <motion.div
                 whileHover={{ y: -3, scale: 1.01 }}
-                className="relative overflow-hidden p-3 border border-[#93E5BD] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-pastel-mint text-[#064E3B]"
+                className="relative overflow-hidden p-3 border border-[#A3E5C4] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-[#EAF8F1] text-[#064E3B]"
               >
                 <div className="flex justify-between items-start z-10 gap-1">
-                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#064E3B]/70 uppercase truncate">
+                  <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#065F46] uppercase truncate">
                     Pagos
                   </span>
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/60 text-[#064E3B]">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#065F46]">
                     <CircleCheck size={12} />
                   </div>
                 </div>
@@ -1747,40 +1747,40 @@ const ConsorciosTab: React.FC = () => {
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totals.totalPago)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-[#064E3B] z-10 truncate">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-[#065F46] z-10 truncate">
                   <CircleCheck size={12} />
                   <span className="truncate">
                     {totals.totalPagoCount} paga{totals.totalPagoCount === 1 ? '' : 's'}
                   </span>
                 </div>
-                <CircleCheck size={64} className="absolute -right-2 -bottom-2 text-[#064E3B]/5 pointer-events-none z-0" />
+                <CircleCheck size={64} className="absolute -right-2 -bottom-2 text-[#065F46]/5 pointer-events-none z-0" />
               </motion.div>
 
               {/* Card 3: Crédito em Haver */}
               {Boolean(selectedConsorcioObj?.credito_haver_number && selectedConsorcioObj.credito_haver_number > 0) && (
                 <motion.div
                   whileHover={{ y: -3, scale: 1.01 }}
-                  className="relative overflow-hidden p-3 border border-emerald-300 rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100"
+                  className="relative overflow-hidden p-3 border border-[#A7F3D0] rounded-[20px] shadow-sm flex flex-col justify-between h-[110px] transition-all duration-200 bg-[#ECFDF5] text-[#064E3B]"
                 >
                   <div className="flex justify-between items-start z-10 gap-1">
-                    <span className="text-[11px] xl:text-xs tracking-wider font-bold text-emerald-800 dark:text-emerald-300 uppercase truncate">
+                    <span className="text-[11px] xl:text-xs tracking-wider font-bold text-[#065F46] uppercase truncate">
                       Crédito em Haver
                     </span>
-                    <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-emerald-200/80 dark:bg-emerald-800/60 text-emerald-700 dark:text-emerald-200">
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 bg-white/80 shadow-xs text-[#065F46]">
                       <FolderHeart size={12} />
                     </div>
                   </div>
                   <div className="my-1.5 z-10">
-                    <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300 block truncate">
+                    <span className="text-base sm:text-lg xl:text-xl font-bold tracking-tight text-[#064E3B] block truncate">
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedConsorcioObj?.credito_haver_number || 0)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 z-10 truncate">
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-[#065F46] z-10 truncate">
                     <span className="truncate">
                       {selectedConsorcioObj?.valor_retirado_number ? `Retirado: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedConsorcioObj.valor_retirado_number)}` : 'Saldo em haver'}
                     </span>
                   </div>
-                  <FolderHeart size={64} className="absolute -right-2 -bottom-2 text-emerald-500/5 pointer-events-none z-0" />
+                  <FolderHeart size={64} className="absolute -right-2 -bottom-2 text-[#065F46]/5 pointer-events-none z-0" />
                 </motion.div>
               )}
             </div>

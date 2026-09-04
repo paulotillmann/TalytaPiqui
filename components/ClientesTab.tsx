@@ -63,6 +63,12 @@ const ClientesTab: React.FC = () => {
 
   const itemsPerPage = 14;
 
+  // Helper para verificar se cliente está ativo
+  const isClienteAtivo = (statusVal?: string) => {
+    if (!statusVal) return true;
+    return statusVal.toString().trim().toUpperCase() !== 'INATIVO';
+  };
+
   // Formatar Telefone
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, '');
@@ -88,11 +94,11 @@ const ClientesTab: React.FC = () => {
     setOutrasinformacoes(cliente.outrasinformacoes || '');
     setPreferenciaProduto(cliente.preferencia_produto || cliente.vestetamanho || '');
     setTamanhoAnel(cliente.tamanho_anel || '');
-    setStatus(cliente.status || 'Ativo');
+    setStatus(isClienteAtivo(cliente.status) ? 'Ativo' : 'Inativo');
     setShowForm(true);
   };
 
-  // Resetar Formulário
+  // Resetar Formulário (novos clientes sempre com status Ativo por padrão)
   const resetForm = () => {
     setSelectedClienteId(null);
     setNome('');
@@ -178,7 +184,7 @@ const ClientesTab: React.FC = () => {
     let comPreferencia = 0;
 
     clientesList.forEach((c) => {
-      if (c.status === 'Ativo') {
+      if (isClienteAtivo(c.status)) {
         ativos++;
       } else {
         inativos++;
@@ -205,9 +211,9 @@ const ClientesTab: React.FC = () => {
 
     // Filtros rápidos dos KPI cards
     if (selectedFilter === 'ativos') {
-      res = res.filter((c) => c.status === 'Ativo');
+      res = res.filter((c) => isClienteAtivo(c.status));
     } else if (selectedFilter === 'inativos') {
-      res = res.filter((c) => c.status !== 'Ativo');
+      res = res.filter((c) => !isClienteAtivo(c.status));
     } else if (selectedFilter === 'preferencia') {
       res = res.filter((c) => !!(c.preferencia_produto || c.vestetamanho));
     }
@@ -590,18 +596,21 @@ const ClientesTab: React.FC = () => {
                 </span>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={status === 'Ativo'}
                   onClick={() => setStatus((s) => (s === 'Ativo' ? 'Inativo' : 'Ativo'))}
-                  className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                    status === 'Ativo' ? 'bg-[#18181B]' : 'bg-[#EFE8DE]'
+                  className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors duration-200 focus:outline-none cursor-pointer ${
+                    status === 'Ativo' ? 'bg-[#18181B]' : 'bg-[#E4E4E7]'
                   }`}
+                  title={`Status atual: ${status}. Clique para mudar para ${status === 'Ativo' ? 'Inativo' : 'Ativo'}`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform duration-200 ${
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
                       status === 'Ativo' ? 'translate-x-5' : 'translate-x-1'
                     }`}
                   />
                 </button>
-                <span className={`text-xs font-bold ${status === 'Ativo' ? 'text-emerald-700' : 'text-[#6B6D76]'}`}>
+                <span className={`text-xs font-bold transition-colors ${status === 'Ativo' ? 'text-emerald-700' : 'text-[#6B6D76]'}`}>
                   {status}
                 </span>
               </div>
@@ -880,14 +889,19 @@ const ClientesTab: React.FC = () => {
                         {c.outrasinformacoes || '-'}
                       </td>
                       <td className="p-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            c.status === 'Ativo' ? 'bg-pastel-mint text-[#064E3B]' : 'bg-pastel-peach text-[#4C0519]'
-                          }`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${c.status === 'Ativo' ? 'bg-[#064E3B]' : 'bg-[#4C0519]'}`} />
-                          {c.status}
-                        </span>
+                        {(() => {
+                          const active = isClienteAtivo(c.status);
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                active ? 'bg-pastel-mint text-[#064E3B]' : 'bg-pastel-peach text-[#4C0519]'
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#064E3B]' : 'bg-[#4C0519]'}`} />
+                              {active ? 'Ativo' : 'Inativo'}
+                            </span>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );

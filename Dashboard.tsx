@@ -204,7 +204,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         phone: c.celular || '(00) 00000-0000',
         email: c.email || '',
         plan: c.plano || 'Básico',
-        status: c.status || 'Ativo',
+        status: (c.status && c.status.toString().toUpperCase() === 'INATIVO') ? 'Inativo' : 'Ativo',
         endereco: c.endereco,
         datanascimento: c.datanascimento,
         outrasinformacoes: c.outrasinformacoes,
